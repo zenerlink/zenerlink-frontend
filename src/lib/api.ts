@@ -48,7 +48,33 @@ export type Branding = {
   sandbox: boolean;
 };
 
-export type User = { id: string; email: string; phone: string; name: string; role: string; avatar?: string };
+export type User = {
+  id: string;
+  email: string;
+  phone: string;
+  name: string;
+  role: string;
+  avatar?: string;
+  // Confirmed with a code sent there; both make a verified user.
+  email_verified?: boolean;
+  phone_verified?: boolean;
+};
+export type VerifyChannels = { email: boolean; phone: boolean };
+export type VerifySent = { channel: 'email' | 'phone'; sent_to: string; expires_in: number };
+
+export type SupportMessage = { body: string; from_staff: boolean; created_at: string };
+export type Ticket = {
+  id: string;
+  user_id: string;
+  user_name?: string;
+  user_email?: string;
+  subject: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  messages: SupportMessage[];
+  created_at: string;
+  updated_at: string;
+};
+export type PublicRatings = { ratings: number; avg_rating: number; stars: number[] };
 
 export type WalletEntry = {
   id: number;
@@ -230,7 +256,10 @@ export const api = {
     store(null);
     if (rt) await raw('POST', '/v1/auth/logout', { refresh_token: rt }).catch(() => undefined);
   },
-  me: () => request<{ user: User; branding: Branding }>('GET', '/v1/me'),
+  me: () => request<{ user: User; branding: Branding; verify_channels?: VerifyChannels }>('GET', '/v1/me'),
+  sendVerifyCode: (channel: 'email' | 'phone') => request<VerifySent>('POST', '/v1/me/verify/send', { channel }),
+  confirmVerifyCode: (channel: 'email' | 'phone', code: string) => request<User>('POST', '/v1/me/verify/confirm', { channel, code }),
+  ratings: () => raw<PublicRatings>('GET', '/v1/public/ratings', undefined, { 'X-Tenant': TENANT }),
   wallet: () => request<{ balance_kobo: number; reward_balance_kobo: number }>('GET', '/v1/wallet'),
   // callback_url: where the payment page returns the buyer (an approved origin).
   fundWallet: (amount_kobo: number, method: 'card' | 'bank_transfer', callback_url?: string) =>
@@ -512,6 +541,18 @@ export const units = {
   claim: (code: string) => request<UnitGift>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/claim`),
   cancel: (code: string) => request<UnitGift>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/cancel`),
   email: (code: string, email: string) => request<{ sent_to: string }>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/email`, { email }),
+};
+
+export const support = {
+  tickets: () => request<{ tickets: Ticket[] }>('GET', '/v1/support/tickets'),
+  ticket: (id: string) => request<Ticket>('GET', `/v1/support/tickets/${encodeURIComponent(id)}`),
+  create: (subject: string, message: string) => request<Ticket>('POST', '/v1/support/tickets', { subject, message }),
+  reply: (id: string, message: string, status = '') =>
+    request<Ticket>('POST', `/v1/support/tickets/${encodeURIComponent(id)}/messages`, { message, status }),
+  // Staff: every customer's tickets, and replies that notify the customer.
+  all: (status = '') => request<{ tickets: Ticket[] }>('GET', `/v1/admin/support/tickets?status=${encodeURIComponent(status)}`),
+  staffReply: (id: string, message: string, status = '') =>
+    request<Ticket>('POST', `/v1/admin/support/tickets/${encodeURIComponent(id)}/messages`, { message, status }),
 };
 
 export const staff = {
