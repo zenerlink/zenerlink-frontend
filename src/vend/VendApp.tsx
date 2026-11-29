@@ -1480,19 +1480,20 @@ function RequestQrDialog({ request, onClose }: { request: PaymentRequest; onClos
 }
 
 // RequestsCard lists the customer's recent requests on the buy page.
-function RequestsCard({ requests: list, onOpen }: { requests: PaymentRequest[]; onOpen: (r: PaymentRequest) => void }) {
+function RequestsCard({ requests: list, onOpen, limit = 4, title = true }: { requests: PaymentRequest[]; onOpen: (r: PaymentRequest) => void; limit?: number; title?: boolean }) {
   if (!list.length) return null;
   return (
     <div className={`${card} p-6`}>
-      <p className="mb-2 text-xs font-semibold text-white/40">Payment requests</p>
+      {title ? <p className="mb-2 text-xs font-semibold text-white/40">Payment requests</p> : null}
       <ul className="divide-y divide-white/[0.06]">
-        {list.slice(0, 4).map((r) => (
+        {list.slice(0, limit).map((r) => (
           <li key={r.id}>
             <button type="button" onClick={() => onOpen(r)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm">
               <span className="min-w-0">
                 <span className="block truncate text-white/80">{r.meter_number}</span>
                 <span className="block truncate text-xs text-white/35">
                   {r.status === 'paid' && r.payer_name ? `Paid by ${r.payer_name}` : r.provider_name}
+                  {limit > 4 ? ` · ${shortDate(r.created_at)}` : ''}
                 </span>
               </span>
               <span className="shrink-0 text-right">
@@ -2230,6 +2231,15 @@ function TransactionsPage() {
   const [page, setPage] = useState(() => Math.max(1, Number(params.get('page')) || 1));
   const [data, setData] = useState<{ orders: GuestOrder[]; total: number; counts: Record<string, number> } | null>(null);
   const [error, setError] = useState('');
+  // Payment requests you sent, shown under their own tab
+  const [reqs, setReqs] = useState<PaymentRequest[] | null>(null);
+  const [showReqs, setShowReqs] = useState(params.get('view') === 'requests');
+  useEffect(() => {
+    requests
+      .mine(100)
+      .then((r) => setReqs(r.requests))
+      .catch(() => setReqs([]));
+  }, []);
   useEffect(() => {
     let live = true;
     setError('');
@@ -2238,6 +2248,7 @@ function TransactionsPage() {
       .then((r) => live && setData(r))
       .catch((e) => live && setError(message(e)));
     const q = new URLSearchParams();
+    if (showReqs) q.set('view', 'requests');
     if (status) q.set('status', status);
     if (page > 1) q.set('page', String(page));
     const qs = q.toString();
@@ -2245,10 +2256,11 @@ function TransactionsPage() {
     return () => {
       live = false;
     };
-  }, [status, page]);
+  }, [status, page, showReqs]);
   const orders = data?.orders ?? null;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const pick = (s: OrderGroup | '') => {
+    setShowReqs(false);
     setStatus(s);
     setPage(1);
     setData(null);
@@ -2266,7 +2278,7 @@ function TransactionsPage() {
     <>
       <PageTitle
         title="Transactions"
-        sub="Every electricity purchase on your account."
+        sub="Your purchases, electricity others bought for you, and your payment requests."
         action={
           <button type="button" onClick={() => setStatement(true)} className="flex h-10 items-center gap-2 rounded-lg border border-white/[0.1] px-4 text-sm font-bold hover:border-white/25">
             <Receipt size={16} /> Statement
@@ -2275,26 +2287,43 @@ function TransactionsPage() {
       />
       {statement ? <StatementDialog onClose={closeStatement} /> : null}
       {sharing ? <ShareTokenDialog order={sharing} onClose={closeShare} /> : null}
-      {data && data.counts.all > 0 ? (
+      {(data && data.counts.all > 0) || reqs?.length ? (
         <div className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div className="flex min-w-max gap-2">
-            {ORDER_FILTERS.filter(([k]) => !k || k === status || (data.counts[k] ?? 0) > 0).map(([k, label]) => (
+            {ORDER_FILTERS.filter(([k]) => !k || k === status || ((data?.counts[k] ?? 0) > 0)).map(([k, label]) => {
+              const on = !showReqs && status === k;
+              return (
+                <button
+                  key={k || 'all'}
+                  type="button"
+                  onClick={() => pick(k)}
+                  className={`flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition ${
+                    on ? 'border-zener-gold/60 bg-zener-gold/10 text-zener-gold' : 'border-white/[0.08] text-white/55 hover:border-white/20 hover:text-white'
+                  }`}
+                >
+                  {label}
+                  <span className={on ? 'text-zener-gold/70' : 'text-white/30'}>{data?.counts[k || 'all'] ?? 0}</span>
+                </button>
+              );
+            })}
+            {reqs?.length ? (
               <button
-                key={k || 'all'}
                 type="button"
-                onClick={() => pick(k)}
+                onClick={() => setShowReqs(true)}
                 className={`flex h-9 items-center gap-1.5 rounded-lg border px-3.5 text-xs font-semibold transition ${
-                  status === k ? 'border-zener-gold/60 bg-zener-gold/10 text-zener-gold' : 'border-white/[0.08] text-white/55 hover:border-white/20 hover:text-white'
+                  showReqs ? 'border-zener-gold/60 bg-zener-gold/10 text-zener-gold' : 'border-white/[0.08] text-white/55 hover:border-white/20 hover:text-white'
                 }`}
               >
-                {label}
-                <span className={status === k ? 'text-zener-gold/70' : 'text-white/30'}>{data.counts[k || 'all'] ?? 0}</span>
+                Requests
+                <span className={showReqs ? 'text-zener-gold/70' : 'text-white/30'}>{reqs.length}</span>
               </button>
-            ))}
+            ) : null}
           </div>
         </div>
       ) : null}
-      {error ? <ErrorBox text={error} /> : orders === null ? <Spinner /> : orders.length === 0 ? (
+      {showReqs ? (
+        <RequestsCard requests={reqs ?? []} onOpen={(r) => nav(`/pay/${r.code}`)} limit={100} title={false} />
+      ) : error ? <ErrorBox text={error} /> : orders === null ? <Spinner /> : orders.length === 0 ? (
         status ? (
           <Empty text="No purchases with this status." action="Show all" onAction={() => pick('')} />
         ) : (
