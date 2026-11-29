@@ -339,6 +339,10 @@ export type GuestOrder = {
   vended_at?: string;
 };
 
+export type BulkItem = { provider_code?: string; meter_number?: string; meter_type?: string; to_username?: string; amount_kobo: number };
+// failed: items not bought (and not charged); index: order id -> item position.
+export type BulkResult = { orders: GuestOrder[]; failed: { index: number; code: string; message: string }[]; index: Record<string, number> };
+
 export type BankTransfer = { bank_name: string; account_number: string; account_name: string; amount_kobo?: number; expires_at?: string };
 
 export const guest = {
@@ -700,6 +704,9 @@ export const account = {
       `/v1/orders?limit=${q.limit}&offset=${q.offset}${q.status ? `&status=${q.status}` : ''}`,
     ),
   get: (id: string) => request<GuestOrder>('GET', `/v1/orders/${encodeURIComponent(id)}`),
+  // Several meters at once from the wallet: one order (and token) per meter.
+  bulk: (input: { items: BulkItem[]; deliver_to?: DeliverTo }, idempotencyKey: string) =>
+    request<BulkResult>('POST', '/v1/orders/bulk', input, { 'Idempotency-Key': idempotencyKey }),
   updateProfile: (input: { name?: string; phone?: string; username?: string; username_meter_id?: string }) => request<User>('PATCH', '/v1/me', input),
   // Who @username is: a short name, their DisCo and meter type, never the meter number
   username: (u: string) => request<UsernameMeter>('GET', `/v1/usernames/${encodeURIComponent(u.replace(/^@/, ''))}`),

@@ -49,6 +49,7 @@ import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
+import { BulkBuyPage } from './bulk';
 import { VerificationCard, VerifiedBadge } from './verify';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
@@ -198,6 +199,8 @@ export default function VendRoot() {
       <PayRequestPage code={payCode} />
     ) : gift ? (
       <GiftPage code={gift} nav={nav} />
+    ) : p.startsWith('/buy/several') ? (
+      <BulkBuyPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
     ) : p.startsWith('/units') ? (
       <UnitsPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
     ) : p.startsWith('/transactions') ? (
@@ -939,9 +942,14 @@ function BuyPage({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-semibold text-white/70">Saved meters</span>
-                <button type="button" onClick={() => nav('/meters')} className="text-xs font-semibold text-white/40 hover:text-white">
-                  Manage
-                </button>
+                <span className="flex gap-4">
+                  <button type="button" onClick={() => nav('/buy/several')} className="text-xs font-semibold text-zener-gold hover:brightness-110">
+                    Buy for several
+                  </button>
+                  <button type="button" onClick={() => nav('/meters')} className="text-xs font-semibold text-white/40 hover:text-white">
+                    Manage
+                  </button>
+                </span>
               </div>
               {/* One scrolling row, so many meters never crowd the form. */}
               <div
@@ -980,9 +988,14 @@ function BuyPage({
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setAddingMeter(true)} className="flex items-center gap-1.5 text-xs font-semibold text-white/45 hover:text-zener-gold">
-              <Plus size={14} strokeWidth={2.5} /> Save a meter without buying
-            </button>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <button type="button" onClick={() => setAddingMeter(true)} className="flex items-center gap-1.5 text-xs font-semibold text-white/45 hover:text-zener-gold">
+                <Plus size={14} strokeWidth={2.5} /> Save a meter without buying
+              </button>
+              <button type="button" onClick={() => nav('/buy/several')} className="text-xs font-semibold text-white/45 hover:text-zener-gold">
+                Buy for several meters at once
+              </button>
+            </div>
           )}
 
           <div className="grid gap-5 sm:grid-cols-2">
