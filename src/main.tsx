@@ -11,7 +11,7 @@ import './styles/index.css';
 // too, so refreshing one of them (on staging, where "/" is the full
 // dashboard) stays in the buy app instead of dropping to the dashboard.
 const VEND_PATHS = [
-  '/order/', '/reset-password', '/t/', '/pay/', '/buy', '/staff', '/gift/', '/units',
+  '/order/', '/@', '/reset-password', '/t/', '/pay/', '/buy', '/staff', '/gift/', '/units',
   '/home', '/electricity', '/transactions', '/meters', '/wallet', '/profile', '/password', '/help', '/airtime', '/tv',
 ];
 const vend = APP_MODE === 'vend' || VEND_PATHS.some((p) => window.location.pathname.startsWith(p));

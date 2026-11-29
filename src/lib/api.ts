@@ -70,7 +70,10 @@ export type UsernameMeter = {
   provider_name: string;
   meter_type: 'prepaid' | 'postpaid';
   meter_hint: string;
+  verified?: boolean;
 };
+// What a zenerlink.com/@tag link shows before sign-in: no meter details.
+export type PublicTag = { username: string; name: string; avatar?: string; provider_name: string; verified: boolean };
 export type VerifyChannels = { email: boolean; phone: boolean };
 export type VerifySent = { channel: 'email' | 'phone'; sent_to: string; expires_in: number };
 
@@ -272,6 +275,7 @@ export const api = {
   me: () => request<{ user: User; branding: Branding; verify_channels?: VerifyChannels }>('GET', '/v1/me'),
   sendVerifyCode: (channel: 'email' | 'phone') => request<VerifySent>('POST', '/v1/me/verify/send', { channel }),
   confirmVerifyCode: (channel: 'email' | 'phone', code: string) => request<User>('POST', '/v1/me/verify/confirm', { channel, code }),
+  publicTag: (u: string) => raw<PublicTag>('GET', `/v1/public/tags/${encodeURIComponent(u)}`, undefined, { 'X-Tenant': TENANT }),
   ratings: () => raw<PublicRatings>('GET', '/v1/public/ratings', undefined, { 'X-Tenant': TENANT }),
   wallet: () => request<{ balance_kobo: number; reward_balance_kobo: number }>('GET', '/v1/wallet'),
   // callback_url: where the payment page returns the buyer (an approved origin).

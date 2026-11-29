@@ -1,8 +1,8 @@
 import { Wordmark as BrandWord } from './kit';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, Menu, QrCode, UserRound, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, Menu, QrCode, UserRound, X } from 'lucide-react';
 import { ApiError, api, guest } from '../lib/api';
-import type { Disco, User } from '../lib/api';
+import type { Disco, PublicTag, User } from '../lib/api';
 import { useBrand } from '../lib/brand';
 import familyPhoto from '../assets/photos/family-buying.jpg';
 import pylonsPhoto from '../assets/photos/pylons-sunset.jpg';
@@ -707,7 +707,7 @@ function DiscoMark({ code, logoUrl }: { code: string; logoUrl?: string }) {
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error. Check your connection and try again.');
 
-export function LoginPage({ onDone, prefill, nav }: { onDone: (u: User) => void; prefill: Prefill; nav: Nav }) {
+export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => void; prefill: Prefill; tag?: string | null; nav: Nav }) {
   useEffect(() => applyPageSeo(LOGIN), []);
   const brand = useBrand();
   const [step, setStep] = useState<'email' | 'password'>('email');
@@ -813,6 +813,7 @@ export function LoginPage({ onDone, prefill, nav }: { onDone: (u: User) => void;
               </>
             )}
           </p>
+          {tag ? <TagIntro username={tag} /> : null}
           {prefill ? (
             <p className="mt-5 flex items-center gap-2.5 border-l-2 border-zener-gold pl-3 text-[13px] text-white/70">
               <QrCode size={15} className="shrink-0 text-zener-gold" /> Meter {prefill.meter} ({prefill.disco}) is ready to pay for.
@@ -1068,6 +1069,36 @@ function AuthLayout({ nav, children }: { nav: Nav; children: React.ReactNode }) 
         </span>
       </footer>
       </div>
+    </div>
+  );
+}
+
+// Opened from a zenerlink.com/@tag link while signed out: who they are about
+// to pay for. Signing in lands on Buy with the tag filled in.
+function TagIntro({ username }: { username: string }) {
+  const [t, setT] = useState<PublicTag | null | undefined>(undefined);
+  useEffect(() => {
+    api.publicTag(username).then(setT, () => setT(null));
+  }, [username]);
+  if (t === undefined) return null;
+  if (!t) {
+    return <p className="mt-5 border-l-2 border-white/20 pl-3 text-[13px] text-white/55">@{username} can’t receive electricity yet. Sign in to buy for any meter.</p>;
+  }
+  return (
+    <div className="mt-6 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+      {t.avatar ? (
+        <img src={t.avatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zener-gold/15 font-bold text-zener-gold">{t.name.slice(0, 1)}</span>
+      )}
+      <span className="min-w-0 text-[13px]">
+        <span className="block text-white/50">Buy electricity for</span>
+        <span className="flex items-center gap-1.5 font-semibold text-white">
+          {t.name} <span className="font-normal text-white/40">@{t.username}</span>
+          {t.verified ? <BadgeCheck size={15} className="shrink-0 text-zener-success" aria-label="Verified" /> : null}
+        </span>
+        <span className="block text-white/40">{t.provider_name}</span>
+      </span>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowDownToLine,
   ArrowUpRight,
+  BadgeCheck,
   Bell,
   Camera,
   Check,
@@ -64,7 +65,7 @@ import { LegalPage } from './Legal';
 import { ReceiptButton, ShareTokenDialog, StatementDialog, TokenSharePage } from './receipts';
 import { legalByPath } from '../seo/legal';
 import { discoBySlug } from '../seo/site';
-import { buyLink, giftCode, href, readPrefill, requestCode, requestLink } from './links';
+import { buyLink, giftCode, href, readPrefill, requestCode, requestLink, tagCode, tagLink } from './links';
 import type { Nav, Prefill } from './links';
 
 // Buy-only product (production zenerlink.com), modelled on BuyPower: a quick
@@ -141,6 +142,7 @@ export default function VendRoot() {
   const orderMatch = url.pathname.match(/^\/order\/([0-9a-f-]{36})/i);
   const payCode = requestCode(url.pathname);
   const gift = giftCode(url.pathname);
+  const tag = tagCode(url.pathname);
   const key = url.searchParams.get('key');
   const prefill = readPrefill(url.searchParams);
 
@@ -175,13 +177,14 @@ export default function VendRoot() {
       ) : (
         <LoginPage
           prefill={prefill}
+          tag={tag}
           nav={nav}
           onDone={(u) => {
             setUser(u);
             // The sign-in reply has no profile picture; /v1/me does.
             api.me().then((r) => r.user.avatar && setUser((cur) => (cur ? { ...cur, avatar: r.user.avatar } : cur)), () => undefined);
             // Land on Buy electricity, unless they came from a buy link or a receipt.
-            if (!prefill && !orderMatch && !payCode && !gift) nav('/');
+            if (!prefill && !orderMatch && !payCode && !gift && !tag) nav('/');
           }}
         />
       );
@@ -218,6 +221,7 @@ export default function VendRoot() {
       <BuyPage
         meterId={url.searchParams.get('meter_id')}
         prefill={prefill}
+        tag={tag}
         prefillAmount={url.searchParams.get('amount')}
         payWallet={url.searchParams.get('pay') === 'wallet'}
       />
@@ -646,11 +650,13 @@ const MOBILE_NAV: [string, string, (p: { size?: number }) => React.ReactNode][] 
 function BuyPage({
   meterId,
   prefill,
+  tag,
   prefillAmount,
   payWallet,
 }: {
   meterId: string | null;
   prefill: Prefill;
+  tag?: string | null;
   prefillAmount?: string | null;
   payWallet: boolean;
 }) {
@@ -667,7 +673,7 @@ function BuyPage({
   const [recent, setRecent] = useState<GuestOrder[]>([]);
   const [provider, setProvider] = useState(prefill?.disco ?? '');
   const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>(prefill?.type ?? 'prepaid');
-  const [meterNumber, setMeterNumber] = useState(prefill?.meter ?? '');
+  const [meterNumber, setMeterNumber] = useState(prefill?.meter ?? (tag ? `@${tag}` : ''));
   // "@ada" (or any letters) buys for another customer by username
   const isUsername = meterNumber.startsWith('@') || /[a-z_]/i.test(meterNumber);
   const [recipient, setRecipient] = useState<UsernameMeter | null>(null);
@@ -1028,6 +1034,7 @@ function BuyPage({
                 <span className="min-w-0 text-sm">
                   <span className="block font-semibold text-white">
                     {recipient.name} <span className="font-normal text-white/40">@{recipient.username}</span>
+                    {recipient.verified ? <BadgeCheck size={14} className="ml-1 inline -translate-y-px text-zener-success" aria-label="Verified" /> : null}
                   </span>
                   <span className="block text-xs text-white/45">
                     {recipient.provider_name} · {recipient.meter_type} · meter ending {recipient.meter_hint}
@@ -2717,7 +2724,8 @@ const loadImage = (src: string) =>
   });
 
 // Draws the printable sticker (900x1200) and returns it as a PNG data URL.
-async function drawSticker(m: ApiMeter, link: string, brandName: string, logoUrl: string): Promise<string> {
+// name/sub are the two lines under the code; the meter number is never printed.
+async function drawSticker(name: string, sub: string, link: string, brandName: string, logoUrl: string): Promise<string> {
   const W = 900;
   const H = 1200;
   const c = document.createElement('canvas');
@@ -2756,12 +2764,11 @@ async function drawSticker(m: ApiMeter, link: string, brandName: string, logoUrl
   const qr = await brandedQr(link, 600, logoUrl);
   g.drawImage(qr, (W - 600) / 2, 330, 600, 600);
 
-  // The meter number is inside the QR; the sticker only names the meter.
   g.font = `700 40px ${font}`;
-  g.fillText((m.label || m.customer_name || '').slice(0, 32), W / 2, 1012);
+  g.fillText(name.slice(0, 32), W / 2, 1012);
   g.fillStyle = '#555555';
   g.font = `500 32px ${font}`;
-  g.fillText(m.provider_name || m.provider_code, W / 2, 1066);
+  g.fillText(sub, W / 2, 1066);
   g.fillStyle = '#999999';
   g.font = `500 28px ${font}`;
   g.fillText(window.location.host, W / 2, 1140);
@@ -2770,26 +2777,59 @@ async function drawSticker(m: ApiMeter, link: string, brandName: string, logoUrl
 
 function MeterQrDialog({ meter, onClose }: { meter: ApiMeter; onClose: () => void }) {
   const brand = useBrand();
-  const link = buyLink(meter);
+  return (
+    <QrDialog
+      title="Meter QR code"
+      subtitle={`${meter.meter_number} · ${meter.customer_name || meter.provider_code}`}
+      link={buyLink(meter)}
+      sticker={[meter.label || meter.customer_name || '', meter.provider_name || meter.provider_code]}
+      shareText={`Pay for my electricity: meter ${meter.meter_number} (${meter.provider_name || meter.provider_code})`}
+      fileName={`${brand.display_name.toLowerCase()}-meter-${meter.meter_number}.png`}
+      blurb="Anyone who scans this goes straight to paying for this meter. Stick it on the meter or send it to family."
+      onClose={onClose}
+    />
+  );
+}
+
+// A buy link as a QR code, a printable sticker and a share.
+function QrDialog({
+  title,
+  subtitle,
+  link,
+  sticker: [stickerName, stickerSub],
+  shareText,
+  fileName,
+  blurb,
+  onClose,
+}: {
+  title: string;
+  subtitle: string;
+  link: string;
+  sticker: [string, string];
+  shareText: string;
+  fileName: string;
+  blurb: string;
+  onClose: () => void;
+}) {
+  const brand = useBrand();
   const [qr, setQr] = useState('');
   const [sticker, setSticker] = useState('');
   const [copied, setCopied] = useState(false);
-  const fileName = `${brand.display_name.toLowerCase()}-meter-${meter.meter_number}.png`;
 
   useEffect(() => {
     brandedQrUrl(link, 480, brand.logo_url || logo).then(setQr).catch(() => undefined);
-    drawSticker(meter, link, brand.display_name, brand.logo_url || logo).then(setSticker).catch(() => undefined);
+    drawSticker(stickerName, stickerSub, link, brand.display_name, brand.logo_url || logo).then(setSticker).catch(() => undefined);
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
-  }, [link, meter, brand.display_name, brand.logo_url, onClose]);
+  }, [link, stickerName, stickerSub, brand.display_name, brand.logo_url, onClose]);
 
   const copy = () => {
     void navigator.clipboard?.writeText(link);
     setCopied(true);
   };
   const share = async () => {
-    const text = `Pay for my electricity: meter ${meter.meter_number} (${meter.provider_name || meter.provider_code})`;
+    const text = shareText;
     try {
       if (sticker) {
         const file = new File([await (await fetch(sticker)).blob()], fileName, { type: 'image/png' });
@@ -2813,22 +2853,20 @@ function MeterQrDialog({ meter, onClose }: { meter: ApiMeter; onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Meter QR code" className="w-full max-w-sm rounded-2xl border border-white/[0.1] bg-[rgb(var(--zener-surface))] p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-sm rounded-2xl border border-white/[0.1] bg-[rgb(var(--zener-surface))] p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold">Meter QR code</h2>
-            <p className="truncate text-sm text-white/45">{meter.meter_number} · {meter.customer_name || meter.provider_code}</p>
+            <h2 className="text-lg font-bold">{title}</h2>
+            <p className="truncate text-sm text-white/45">{subtitle}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-white/45 hover:bg-white/[0.06] hover:text-white">
             <X size={18} />
           </button>
         </div>
         <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-white p-3">
-          {qr ? <img src={qr} alt={`QR code to buy electricity for meter ${meter.meter_number}`} className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
+          {qr ? <img src={qr} alt={`${title}: ${subtitle}`} className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
         </div>
-        <p className="mt-4 text-center text-sm text-white/55">
-          Anyone who scans this goes straight to paying for this meter. Stick it on the meter or send it to family.
-        </p>
+        <p className="mt-4 text-center text-sm text-white/55">{blurb}</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => void share()} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110">
             <Share2 size={16} /> Share
@@ -3475,12 +3513,70 @@ function ProfilePage() {
           {done ? <span className="text-sm text-zener-success">Saved.</span> : null}
         </div>
       </form>
+      {user.username && user.username_meter_id ? <TagLinkCard user={user} /> : null}
       <VerificationCard user={user} onUser={setUser} />
       <IdentityCard />
       <LinkedMeters />
       <PasswordForm />
       </div>
     </>
+  );
+}
+
+// The customer's tag as a link and QR code: zenerlink.com/@ada. Shared on
+// WhatsApp it previews as "Buy electricity for Ada O."; signing in lands on
+// Buy with the tag filled in.
+function TagLinkCard({ user }: { user: User }) {
+  const brand = useBrand();
+  const [qr, setQr] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const link = tagLink(user.username!);
+  const name = shortName(user.name);
+  const text = `Buy electricity for me on ${brand.display_name}: @${user.username}`;
+  const copy = () => {
+    void navigator.clipboard?.writeText(link);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <section className={`${card} self-start p-6`}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-bold">Your tag link</h2>
+        <VerifiedBadge user={user} />
+      </div>
+      <p className="mt-1 text-sm text-white/45">Anyone with this link can buy electricity for you. They never see your meter number.</p>
+      <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] py-1.5 pl-4 pr-1.5">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{link.replace(/^https?:\/\//, '').replace(/[?&]mode=vend/, '')}</span>
+        <button type="button" onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 text-xs font-bold hover:bg-white/[0.12]">
+          {copied ? <Check size={14} className="text-zener-success" /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110"
+        >
+          <Share2 size={16} /> WhatsApp
+        </a>
+        <button type="button" onClick={() => setQr(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white/[0.07] text-sm font-bold hover:bg-white/[0.12]">
+          <QrCode size={16} /> QR code
+        </button>
+      </div>
+      {qr ? (
+        <QrDialog
+          title={`@${user.username}`}
+          subtitle={`${name} · Zenerlink Tag`}
+          link={link}
+          sticker={[name, `@${user.username}`]}
+          shareText={text}
+          fileName={`${brand.display_name.toLowerCase()}-${user.username}.png`}
+          blurb="Anyone who scans this can buy electricity for you, without seeing your meter number. Put it on your door or send it to family."
+          onClose={() => setQr(false)}
+        />
+      ) : null}
+    </section>
   );
 }
 

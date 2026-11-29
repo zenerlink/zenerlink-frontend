@@ -30,6 +30,10 @@ export const buyLink = (m: { provider_code: string; meter_number: string; meter_
 export const requestLink = (code: string) => window.location.origin + href(`/pay/${code}`);
 export const requestCode = (pathname: string) => pathname.match(/^\/pay\/([A-Za-z0-9_-]{8,64})$/)?.[1] ?? null;
 
+// A Zenerlink Tag link (zenerlink.com/@ada): buy for that customer's chosen meter.
+export const tagLink = (username: string) => window.location.origin + href(`/@${username}`);
+export const tagCode = (pathname: string) => pathname.match(/^\/@([A-Za-z0-9_]{3,20})\/?$/)?.[1]?.toLowerCase() ?? null;
+
 // An electricity gift link: whoever claims it gets the saved units.
 export const giftLink = (code: string) => window.location.origin + href(`/gift/${code}`);
 export const giftCode = (pathname: string) => pathname.match(/^\/gift\/([A-Za-z0-9_-]{8,64})$/)?.[1] ?? null;
