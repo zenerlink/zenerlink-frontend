@@ -55,7 +55,7 @@ import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
 import { ApiError, IS_PRODUCTION, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler } from '../lib/api';
-import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, User, WalletActivity, WalletEntry } from '../lib/api';
+import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
 import { formatCurrency } from '../lib/format';
@@ -667,6 +667,9 @@ function BuyPage({
   const [provider, setProvider] = useState(prefill?.disco ?? '');
   const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>(prefill?.type ?? 'prepaid');
   const [meterNumber, setMeterNumber] = useState(prefill?.meter ?? '');
+  // "@ada" (or any letters) buys for another customer by username
+  const isUsername = meterNumber.startsWith('@') || /[a-z_]/i.test(meterNumber);
+  const [recipient, setRecipient] = useState<UsernameMeter | null>(null);
   const [meter, setMeter] = useState<PublicMeter | null>(null);
   const [verifyError, setVerifyError] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -755,6 +758,7 @@ function BuyPage({
 
   // Verify automatically once the meter number looks complete.
   useEffect(() => {
+    if (isUsername) return; // handled by the username lookup below
     setMeter(null);
     setVerifyError('');
     if (!provider || meterNumber.length < 11) return;
@@ -774,7 +778,38 @@ function BuyPage({
       live = false;
       window.clearTimeout(t);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, meterType, meterNumber]);
+
+  // Buying for @username: find who it is, then use their DisCo and meter type.
+  useEffect(() => {
+    setRecipient(null);
+    if (!isUsername) return;
+    setMeter(null);
+    const u = meterNumber.replace(/^@/, '');
+    if (u.length < 3) return;
+    let live = true;
+    const t = window.setTimeout(async () => {
+      setVerifying(true);
+      setVerifyError('');
+      try {
+        const r = await account.username(u);
+        if (!live) return;
+        setRecipient(r);
+        setProvider(r.provider_code);
+        setMeterType(r.meter_type);
+        setMeter({ verified: true, customer_name: r.name, address: '', meter_type: r.meter_type });
+      } catch (e) {
+        if (live) setVerifyError(message(e));
+      } finally {
+        if (live) setVerifying(false);
+      }
+    }, 450);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [meterNumber, isUsername]);
 
   const disco = discos.find((d) => d.provider_code === provider);
   const value = Number(amount);
@@ -797,6 +832,7 @@ function BuyPage({
 
   const schedule = async () => {
     setError('');
+    if (recipient) return setError(`Auto-buy needs a meter number. You can buy once for @${recipient.username}.`);
     if (!meter?.verified) return setError('Enter a meter number we can verify.');
     if (!amountOk) return setError(`Enter an amount between ${formatCurrency(minNaira)} and ${formatCurrency(maxNaira)}.`);
     setPaying(true);
@@ -824,6 +860,7 @@ function BuyPage({
   // "Ask someone to pay": a QR / link for exactly this meter and amount.
   const ask = async () => {
     setError('');
+    if (recipient) return setError('Ask someone to pay is for your own meter. Enter its meter number.');
     if (!meter?.verified) return setError('Enter a meter number we can verify.');
     if (!amountOk) return setError(`Enter an amount between ${formatCurrency(minNaira)} and ${formatCurrency(maxNaira)}.`);
     setAsking(true);
@@ -851,9 +888,7 @@ function BuyPage({
     try {
       const o = await account.order(
         {
-          provider_code: provider,
-          meter_number: meterNumber,
-          meter_type: meterType,
+          ...(recipient ? { to_username: recipient.username } : { provider_code: provider, meter_number: meterNumber, meter_type: meterType }),
           amount_kobo: nairaToKobo(value),
           payment_method: method,
           deliver_to: {
@@ -931,15 +966,20 @@ function BuyPage({
             </Field>
           </div>
 
-          <Field label="Meter number">
+          <Field label="Meter number or @username">
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  inputMode="numeric"
+                  inputMode="text"
                   autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={meterNumber}
-                  onChange={(e) => setMeterNumber(e.target.value.replace(/\D/g, '').slice(0, 20))}
-                  placeholder="Enter your meter number"
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    setMeterNumber(v.startsWith('@') || /[a-z_]/i.test(v) ? '@' + v.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20) : v.replace(/\D/g, '').slice(0, 20));
+                  }}
+                  placeholder="Meter number or @username"
                   className={`${inputCls} pr-11 tracking-wide`}
                 />
                 <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
@@ -956,7 +996,23 @@ function BuyPage({
               </button>
             </div>
             {scanning ? <ScanDialog onResult={onScan} onClose={() => setScanning(false)} /> : null}
-            {meter?.verified ? (
+            {recipient ? (
+              <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
+                {recipient.avatar ? (
+                  <img src={recipient.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zener-gold/15 text-sm font-bold text-zener-gold">{recipient.name.slice(0, 1)}</span>
+                )}
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold text-white">
+                    {recipient.name} <span className="font-normal text-white/40">@{recipient.username}</span>
+                  </span>
+                  <span className="block text-xs text-white/45">
+                    {recipient.provider_name} · {recipient.meter_type} · meter ending {recipient.meter_hint}
+                  </span>
+                </span>
+              </div>
+            ) : meter?.verified ? (
               <p className="mt-2 text-sm">
                 <span className="font-semibold text-white">{meter.customer_name}</span>
                 {meter.address ? <span className="text-white/40"> · {meter.address}</span> : null}
@@ -964,7 +1020,9 @@ function BuyPage({
             ) : verifyError ? (
               <p className="mt-2 text-sm text-zener-danger">{verifyError}</p>
             ) : (
-              <p className="mt-2 text-xs text-white/35">We confirm the account name with your DisCo before you pay.</p>
+              <p className="mt-2 text-xs text-white/35">
+                {isUsername ? 'Type their Zenerlink username. You won\u2019t see their meter number.' : 'We confirm the account name with your DisCo before you pay.'}
+              </p>
             )}
             {meter?.message ? <p className="mt-1 text-xs text-yellow-300/90">{meter.message}</p> : null}
           </Field>
@@ -1174,7 +1232,7 @@ function BuyPage({
             <p className="mb-4 text-xs font-semibold text-white/40">Your order</p>
             <dl className="space-y-3 text-sm">
               <SummaryRow label="DisCo" value={disco?.provider_name} />
-              <SummaryRow label="Meter" value={meterNumber ? `${meterNumber} · ${meterType}` : undefined} />
+              <SummaryRow label="Meter" value={recipient ? `@${recipient.username} · ending ${recipient.meter_hint}` : meterNumber ? `${meterNumber} · ${meterType}` : undefined} />
               <SummaryRow label="Name" value={meter?.verified ? meter.customer_name : undefined} />
               <div className="border-t border-white/[0.08] pt-3">
                 <SummaryRow label="Electricity" value={value > 0 ? formatCurrency(value) : undefined} />
@@ -3046,6 +3104,12 @@ function FundByCheckout({ inputRef, funded, onFunded }: { inputRef: React.RefObj
 // Profile, password, help
 // ---------------------------------------------------------------------------
 
+// "Shekwolo M.": what others see when they buy for your @username.
+const shortName = (full: string) => {
+  const p = full.trim().split(/\s+/).filter(Boolean);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] ?? '';
+};
+
 function ProfilePage() {
   const { user, setUser, path } = useAcct();
   // Old "Change password" links land on the profile, at the password form.
@@ -3055,6 +3119,15 @@ function ProfilePage() {
   }, [path]);
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone);
+  const [username, setUsername] = useState(user.username ?? '');
+  const [usernameMeter, setUsernameMeter] = useState(user.username_meter_id ?? '');
+  const [myMeters, setMyMeters] = useState<ApiMeter[]>([]);
+  useEffect(() => {
+    api
+      .meters()
+      .then((r) => setMyMeters(r.meters))
+      .catch(() => undefined);
+  }, []);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -3102,9 +3175,16 @@ function ProfilePage() {
     setError('');
     setDone(false);
     if (phone.trim() && !/^\+?\d{10,14}$/.test(phone.replace(/[\s-]/g, ''))) return setError('Enter a valid phone number.');
+    const un = username.replace(/^@/, '').trim().toLowerCase();
+    if (un && !/^[a-z0-9_]{3,20}$/.test(un)) return setError('A username is 3 to 20 letters, numbers or underscores.');
     setSaving(true);
     try {
-      const u = await account.updateProfile({ name: name.trim(), phone: phone.replace(/[\s-]/g, '') });
+      const u = await account.updateProfile({
+        name: name.trim(),
+        phone: phone.replace(/[\s-]/g, ''),
+        username: un,
+        ...(un ? { username_meter_id: usernameMeter || '00000000-0000-0000-0000-000000000000' } : {}),
+      });
       setUser({ ...user, ...u });
       setDone(true);
     } catch (err) {
@@ -3158,6 +3238,41 @@ function ProfilePage() {
         </Field>
         <Field label="Phone number">
           <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" className={inputCls} />
+        </Field>
+        <Field label="Username" hint="Optional">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40">@</span>
+            <input
+              value={username.replace(/^@/, '')}
+              onChange={(e) => setUsername(e.target.value.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20))}
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="yourname"
+              className={`${inputCls} pl-8`}
+            />
+          </div>
+          {username ? (
+            <div className="mt-3">
+              <label htmlFor="un-meter" className="mb-1.5 block text-xs font-medium text-white/55">
+                Meter people pay for when they buy for @{username}
+              </label>
+              {myMeters.length ? (
+                <select id="un-meter" value={usernameMeter} onChange={(e) => setUsernameMeter(e.target.value)} className={inputCls}>
+                  <option value="">Nobody can buy for me yet</option>
+                  {myMeters.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label || m.customer_name} · {m.provider_code} · ending {m.meter_number.slice(-4)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-white/40">Buy electricity for your meter once and it will appear here.</p>
+              )}
+              <p className="mt-1.5 text-xs text-white/35">They see “{shortName(name || user.name)}”, your DisCo and the last 4 digits. Never your full meter number or address.</p>
+            </div>
+          ) : (
+            <p className="mt-1.5 text-xs text-white/35">Let friends and family buy electricity for you with just @username.</p>
+          )}
         </Field>
         <Field label="Email" hint="Cannot be changed">
           <input value={user.email} disabled className={`${inputCls} cursor-not-allowed text-white/45`} />
