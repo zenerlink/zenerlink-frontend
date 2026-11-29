@@ -663,6 +663,7 @@ function BuyPage({
   // Email always goes out; only SMS and WhatsApp are opt-in.
   const extraChannels = channels.filter((c) => c !== 'email');
   const [saved, setSaved] = useState<ApiMeter[]>([]);
+  const [addingMeter, setAddingMeter] = useState(false);
   const [recent, setRecent] = useState<GuestOrder[]>([]);
   const [provider, setProvider] = useState(prefill?.disco ?? '');
   const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>(prefill?.type ?? 'prepaid');
@@ -918,6 +919,16 @@ function BuyPage({
       <PageTitle title={firstName(user) ? `Hi ${firstName(user)}` : 'Buy electricity'} sub="Recharge any prepaid meter on any DisCo. Your token appears the moment payment is confirmed." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className={`${card} min-w-0 space-y-6 p-5 sm:p-7`}>
+          {addingMeter ? (
+            <AddMeterDialog
+              onClose={() => setAddingMeter(false)}
+              onAdded={(m) => {
+                setSaved((ms) => [...ms, m]);
+                pickSaved(m);
+                setAddingMeter(false);
+              }}
+            />
+          ) : null}
           {saved.length ? (
             <div>
               <div className="mb-2 flex items-center justify-between">
@@ -953,9 +964,20 @@ function BuyPage({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => setAddingMeter(true)}
+                  className="flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-white/[0.14] px-3.5 text-xs font-semibold text-white/55 transition hover:border-zener-gold/50 hover:text-zener-gold"
+                >
+                  <Plus size={14} strokeWidth={2.5} /> Add meter
+                </button>
               </div>
             </div>
-          ) : null}
+          ) : (
+            <button type="button" onClick={() => setAddingMeter(true)} className="flex items-center gap-1.5 text-xs font-semibold text-white/45 hover:text-zener-gold">
+              <Plus size={14} strokeWidth={2.5} /> Save a meter without buying
+            </button>
+          )}
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Electricity company">
