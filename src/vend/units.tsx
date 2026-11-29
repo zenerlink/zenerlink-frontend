@@ -5,6 +5,7 @@ import type { ApiMeter, Disco, UnitGift, UnitsSummary } from '../lib/api';
 import { useBrand } from '../lib/brand';
 import logo from '../assets/logo-icon-white.svg';
 import { askConfirm } from './confirm';
+import { EmailsField } from './emails';
 import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Spinner, card, estimateKwh, formatKwh, inputCls, message, naira, shortDate } from './kit';
 import { giftLink } from './links';
 import type { Nav } from './links';
@@ -461,7 +462,6 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
   const link = giftLink(gift.code);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
-  const [to, setTo] = useState(gift.recipient_email ?? '');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ ok: boolean; text: string } | null>(null);
   const text = `I've sent you ${naira(gift.amount_kobo)} of electricity on ${brand.display_name}. Claim it and load it to your meter:`;
@@ -489,13 +489,12 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
       /* share sheet closed */
     }
   };
-  const email = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const email = async (to: string[]) => {
     setSending(true);
     setSent(null);
     try {
       const r = await units.email(gift.code, to);
-      setSent({ ok: true, text: `Sent to ${r.sent_to}` });
+      setSent({ ok: !r.failed?.length, text: r.failed?.length ? `Sent to ${r.sent_to}. Not sent: ${r.failed.map((f) => `${f.email} (${f.message})`).join('; ')}` : `Sent to ${r.sent_to}` });
     } catch (err) {
       setSent({ ok: false, text: message(err) });
     } finally {
@@ -533,20 +532,11 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
             {copied ? <Check size={16} className="text-zener-success" /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy link'}
           </button>
         </div>
-        <form className="mt-4 border-t border-white/[0.08] pt-4" onSubmit={(e) => void email(e)}>
-          <label className="mb-2 block text-sm font-medium text-white/70">Or send it by email</label>
-          <div className="flex gap-2">
-            <input type="email" inputMode="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="their@email.com" className={`${inputCls} min-w-0 flex-1`} />
-            <button
-              type="submit"
-              disabled={sending || !to.trim()}
-              className="flex shrink-0 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-bold hover:bg-white/[0.12] disabled:opacity-40"
-            >
-              {sending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} Send
-            </button>
-          </div>
+        <div className="mt-4 border-t border-white/[0.08] pt-4">
+          <p className="mb-2 block text-sm font-medium text-white/70">Or send it by email</p>
+          <EmailsField onSend={(list) => void email(list)} sending={sending} initial={gift.recipient_email ? [gift.recipient_email] : []} />
           {sent ? <p className={`mt-2 text-sm ${sent.ok ? 'text-zener-success' : 'text-zener-danger'}`}>{sent.text}</p> : null}
-        </form>
+        </div>
       </div>
     </div>
   );
