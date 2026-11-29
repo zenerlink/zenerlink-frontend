@@ -46,7 +46,7 @@ import { GiftPage, UnitsPage } from './units';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
-import { EmailsField } from './emails';
+import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
 import { VerificationCard, VerifiedBadge } from './verify';
 import type { ScanResult } from './scan';
@@ -1342,7 +1342,7 @@ function RequestQrDialog({ request, onClose }: { request: PaymentRequest; onClos
     setSent(null);
     try {
       const r = await requests.email(request.code, to);
-      setSent({ ok: !r.failed?.length, text: r.failed?.length ? `Sent to ${r.sent_to}. Not sent: ${r.failed.map((f) => `${f.email} (${f.message})`).join('; ')}` : `Sent to ${r.sent_to}` });
+      setSent({ ok: !r.failed?.length, text: sentLabel(r) });
     } catch (e) {
       setSent({ ok: false, text: message(e) });
     } finally {
@@ -1406,9 +1406,14 @@ function RequestQrDialog({ request, onClose }: { request: PaymentRequest; onClos
         </div>
         {request.status === 'open' ? (
           <div className="mt-4 border-t border-white/[0.08] pt-4">
-            <p className="mb-2 block text-sm font-medium text-white/70">Or send it by email</p>
+            <p className="mb-2 text-xs font-medium text-white/45">Or send it by email</p>
             <EmailsField onSend={(list) => void sendEmail(list)} sending={sending} />
-            {sent ? <p className={`mt-2 text-sm ${sent.ok ? 'text-zener-success' : 'text-zener-danger'}`}>{sent.text}</p> : null}
+            {sent ? (
+              <p className={`mt-2 flex items-start gap-1.5 text-xs ${sent.ok ? 'text-white/55' : 'text-zener-danger'}`}>
+                {sent.ok ? <Check size={13} className="mt-px shrink-0 text-zener-gold" /> : null}
+                {sent.text}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>

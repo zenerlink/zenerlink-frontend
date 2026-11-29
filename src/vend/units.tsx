@@ -5,7 +5,7 @@ import type { ApiMeter, Disco, UnitGift, UnitsSummary } from '../lib/api';
 import { useBrand } from '../lib/brand';
 import logo from '../assets/logo-icon-white.svg';
 import { askConfirm } from './confirm';
-import { EmailsField } from './emails';
+import { EmailsField, sentLabel } from './emails';
 import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Spinner, card, estimateKwh, formatKwh, inputCls, message, naira, shortDate } from './kit';
 import { giftLink } from './links';
 import type { Nav } from './links';
@@ -494,7 +494,7 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
     setSent(null);
     try {
       const r = await units.email(gift.code, to);
-      setSent({ ok: !r.failed?.length, text: r.failed?.length ? `Sent to ${r.sent_to}. Not sent: ${r.failed.map((f) => `${f.email} (${f.message})`).join('; ')}` : `Sent to ${r.sent_to}` });
+      setSent({ ok: !r.failed?.length, text: sentLabel(r) });
     } catch (err) {
       setSent({ ok: false, text: message(err) });
     } finally {
@@ -533,9 +533,14 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
           </button>
         </div>
         <div className="mt-4 border-t border-white/[0.08] pt-4">
-          <p className="mb-2 block text-sm font-medium text-white/70">Or send it by email</p>
+          <p className="mb-2 text-xs font-medium text-white/45">Or send it by email</p>
           <EmailsField onSend={(list) => void email(list)} sending={sending} initial={gift.recipient_email ? [gift.recipient_email] : []} />
-          {sent ? <p className={`mt-2 text-sm ${sent.ok ? 'text-zener-success' : 'text-zener-danger'}`}>{sent.text}</p> : null}
+          {sent ? (
+              <p className={`mt-2 flex items-start gap-1.5 text-xs ${sent.ok ? 'text-white/55' : 'text-zener-danger'}`}>
+                {sent.ok ? <Check size={13} className="mt-px shrink-0 text-zener-gold" /> : null}
+                {sent.text}
+              </p>
+            ) : null}
         </div>
       </div>
     </div>

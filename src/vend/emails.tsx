@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { Loader2, Mail, X } from 'lucide-react';
-import { inputCls } from './kit';
+import { useState } from "react";
+import { ArrowUp, Loader2, X } from "lucide-react";
 
 // Several email addresses as chips: type an address and press Enter, comma or
 // space (or paste a list). Up to `max` addresses.
@@ -10,7 +9,7 @@ export function EmailsField({
   onSend,
   sending,
   max = 5,
-  placeholder = 'their@email.com',
+  placeholder = "Add emails",
   initial = [],
 }: {
   onSend: (emails: string[]) => void;
@@ -20,11 +19,14 @@ export function EmailsField({
   initial?: string[];
 }) {
   const [list, setList] = useState<string[]>(initial);
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
 
   const add = (text: string) => {
-    const parts = text.split(/[\s,;]+/).map((p) => p.trim().toLowerCase()).filter(Boolean);
+    const parts = text
+      .split(/[\s,;]+/)
+      .map((p) => p.trim().toLowerCase())
+      .filter(Boolean);
     if (!parts.length) return true;
     const bad = parts.find((p) => !EMAIL.test(p));
     if (bad) {
@@ -38,7 +40,7 @@ export function EmailsField({
       return false;
     }
     setList(next);
-    setError('');
+    setError("");
     return true;
   };
   const remove = (e: string) => setList((l) => l.filter((x) => x !== e));
@@ -46,21 +48,46 @@ export function EmailsField({
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault();
     if (draft.trim() && !add(draft)) return;
-    setDraft('');
-    const all = draft.trim() ? Array.from(new Set([...list, ...draft.split(/[\s,;]+/).map((p) => p.trim().toLowerCase()).filter(Boolean)])) : list;
+    setDraft("");
+    const all = draft.trim()
+      ? Array.from(
+          new Set([
+            ...list,
+            ...draft
+              .split(/[\s,;]+/)
+              .map((p) => p.trim().toLowerCase())
+              .filter(Boolean),
+          ]),
+        )
+      : list;
     if (all.length) onSend(all);
   };
   const count = list.length + (draft.trim() ? 1 : 0);
 
   return (
     <form onSubmit={submit}>
-      <div className="flex gap-2">
-        <div className={`${inputCls} flex h-auto min-h-[48px] min-w-0 flex-1 flex-wrap items-center gap-1.5 py-2 focus-within:border-zener-gold/70`} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
+      <div
+        className="flex min-h-[48px] w-full cursor-text items-end gap-2 rounded-xl border border-white/[0.09] bg-white/[0.03] py-1.5 pl-2 pr-1.5 transition focus-within:border-zener-gold/60"
+        onClick={(e) =>
+          (
+            e.currentTarget.querySelector("input") as HTMLInputElement | null
+          )?.focus()
+        }
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 self-center">
           {list.map((e) => (
-            <span key={e} className="inline-flex max-w-full items-center gap-1 rounded-lg bg-white/[0.08] py-1 pl-2.5 pr-1 text-sm">
+            <span
+              key={e}
+              className="inline-flex max-w-[14rem] items-center gap-1 rounded-full bg-white/[0.07] py-1 pl-3 pr-1.5 text-[13px] text-white/85"
+            >
               <span className="truncate">{e}</span>
-              <button type="button" onClick={() => remove(e)} aria-label={`Remove ${e}`} className="rounded p-0.5 text-white/50 hover:bg-white/10 hover:text-white">
-                <X size={13} />
+              <button
+                type="button"
+                onClick={() => remove(e)}
+                aria-label={`Remove ${e}`}
+                className="grid h-4 w-4 place-items-center rounded-full text-white/40 hover:bg-white/15 hover:text-white"
+              >
+                <X size={11} strokeWidth={2.5} />
               </button>
             </span>
           ))}
@@ -69,44 +96,65 @@ export function EmailsField({
             inputMode="email"
             autoComplete="email"
             multiple
+          size={1}
             value={draft}
             onChange={(e) => {
               const v = e.target.value;
               if (/[\s,;]$/.test(v)) {
-                if (add(v)) setDraft('');
-                else setDraft(v.replace(/[\s,;]+$/, ''));
+                if (add(v)) setDraft("");
+                else setDraft(v.replace(/[\s,;]+$/, ""));
               } else setDraft(v);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && draft.trim()) {
+              if (e.key === "Enter" && draft.trim()) {
                 e.preventDefault();
-                if (add(draft)) setDraft('');
-              } else if (e.key === 'Backspace' && !draft && list.length) {
+                if (add(draft)) setDraft("");
+              } else if (e.key === "Backspace" && !draft && list.length) {
                 remove(list[list.length - 1]);
               }
             }}
             onPaste={(e) => {
-              const t = e.clipboardData.getData('text');
+              const t = e.clipboardData.getData("text");
               if (/[\s,;]/.test(t.trim())) {
                 e.preventDefault();
-                if (add(t)) setDraft('');
+                if (add(t)) setDraft("");
               }
             }}
-            onBlur={() => draft.trim() && add(draft) && setDraft('')}
-            placeholder={list.length ? 'Add another' : placeholder}
-            className="min-w-[8rem] flex-1 bg-transparent py-1 outline-none placeholder:text-white/30"
+            onBlur={() => draft.trim() && add(draft) && setDraft("")}
+            placeholder={list.length ? "" : placeholder}
+            className="h-8 w-0 min-w-[5rem] flex-1 bg-transparent px-2 text-[15px] text-white outline-none placeholder:text-white/30"
             aria-label="Email addresses"
           />
         </div>
         <button
           type="submit"
           disabled={sending || !count}
-          className="flex shrink-0 items-center gap-2 self-start rounded-xl bg-white/[0.07] px-4 py-3.5 text-sm font-bold hover:bg-white/[0.12] disabled:opacity-40"
+          aria-label="Send"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zener-gold text-black transition hover:brightness-110 disabled:bg-white/[0.08] disabled:text-white/30"
         >
-          {sending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} Send
+          {sending ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <ArrowUp size={17} strokeWidth={2.5} />
+          )}
         </button>
       </div>
-      <p className={`mt-1.5 text-xs ${error ? 'text-zener-danger' : 'text-white/35'}`}>{error || `Separate addresses with a comma or Enter. Up to ${max}.`}</p>
+      {error ? (
+        <p className="mt-1.5 text-xs text-zener-danger">{error}</p>
+      ) : null}
     </form>
   );
+}
+
+// "Sent to Ada" / "Sent to 3 people", plus any address that didn't go.
+export function sentLabel(r: {
+  sent?: string[];
+  sent_to: string;
+  failed?: { email: string; message: string }[];
+}) {
+  const sent = r.sent ?? r.sent_to.split(", ").filter(Boolean);
+  const ok =
+    sent.length === 1 ? `Sent to ${sent[0]}` : `Sent to ${sent.length} people`;
+  if (!r.failed?.length) return ok;
+  return `${ok}. Not sent to ${r.failed.map((f) => `${f.email}: ${f.message}`).join("; ")}`;
 }
