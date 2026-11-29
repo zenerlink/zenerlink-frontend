@@ -966,7 +966,7 @@ function BuyPage({
             </Field>
           </div>
 
-          <Field label="Meter number or @username">
+          <Field label="Meter number or Zenerlink Tag">
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
@@ -979,7 +979,7 @@ function BuyPage({
                     const v = e.target.value.trim();
                     setMeterNumber(v.startsWith('@') || /[a-z_]/i.test(v) ? '@' + v.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20) : v.replace(/\D/g, '').slice(0, 20));
                   }}
-                  placeholder="Meter number or @username"
+                  placeholder="Meter number or @tag"
                   className={`${inputCls} pr-11 tracking-wide`}
                 />
                 <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
@@ -1021,7 +1021,7 @@ function BuyPage({
               <p className="mt-2 text-sm text-zener-danger">{verifyError}</p>
             ) : (
               <p className="mt-2 text-xs text-white/35">
-                {isUsername ? 'Type their Zenerlink username. You won\u2019t see their meter number.' : 'We confirm the account name with your DisCo before you pay.'}
+                {isUsername ? 'Type their Zenerlink Tag. You won\u2019t see their meter number.' : 'We confirm the account name with your DisCo before you pay.'}
               </p>
             )}
             {meter?.message ? <p className="mt-1 text-xs text-yellow-300/90">{meter.message}</p> : null}
@@ -3176,7 +3176,7 @@ function ProfilePage() {
     setDone(false);
     if (phone.trim() && !/^\+?\d{10,14}$/.test(phone.replace(/[\s-]/g, ''))) return setError('Enter a valid phone number.');
     const un = username.replace(/^@/, '').trim().toLowerCase();
-    if (un && !/^[a-z0-9_]{3,20}$/.test(un)) return setError('A username is 3 to 20 letters, numbers or underscores.');
+    if (un && !/^[a-z0-9_]{3,20}$/.test(un)) return setError('A Zenerlink Tag is 3 to 20 letters, numbers or underscores.');
     setSaving(true);
     try {
       const u = await account.updateProfile({
@@ -3239,7 +3239,7 @@ function ProfilePage() {
         <Field label="Phone number">
           <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" className={inputCls} />
         </Field>
-        <Field label="Username" hint="Optional">
+        <Field label="Zenerlink Tag" hint="Optional">
           <div className="relative">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40">@</span>
             <input
@@ -3271,7 +3271,7 @@ function ProfilePage() {
               <p className="mt-1.5 text-xs text-white/35">They see “{shortName(name || user.name)}”, your DisCo and the last 4 digits. Never your full meter number or address.</p>
             </div>
           ) : (
-            <p className="mt-1.5 text-xs text-white/35">Let friends and family buy electricity for you with just @username.</p>
+            <p className="mt-1.5 text-xs text-white/35">Let family and friends buy electricity for you with your tag.</p>
           )}
         </Field>
         <Field label="Email" hint="Cannot be changed">
