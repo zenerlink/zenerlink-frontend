@@ -45,6 +45,7 @@ import { StaffPage, isStaff } from './staff';
 import { GiftPage, UnitsPage } from './units';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { IdentityCard } from './identity';
+import { VendProgress } from './progress';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -677,6 +678,8 @@ function BuyPage({
   const [scheduled, setScheduled] = useState('');
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
+  // A wallet purchase waits on the DisCo inside the request (about 25 s).
+  const [buyingSince, setBuyingSince] = useState<number | null>(null);
   const [scanning, setScanning] = useState(false);
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<PaymentRequest | null>(null);
@@ -841,6 +844,7 @@ function BuyPage({
     if (!meter?.verified) return setError('Enter a meter number we can verify.');
     if (!amountOk) return setError(`Enter an amount between ${formatCurrency(minNaira)} and ${formatCurrency(maxNaira)}.`);
     setPaying(true);
+    if (method === 'wallet') setBuyingSince(Date.now());
     try {
       const o = await account.order(
         {
@@ -867,6 +871,7 @@ function BuyPage({
     } catch (e) {
       setError(message(e));
       setPaying(false);
+      setBuyingSince(null);
     }
   };
 
@@ -1143,6 +1148,7 @@ function BuyPage({
                   ? `Pay ${formatCurrency(total)}`
                   : 'Pay'}
           </button>
+          {buyingSince !== null ? <VendProgress disco={disco?.provider_code ?? ''} paidAt={buyingSince} done={false} /> : null}
           {!repeating ? (
             <button
               type="button"
@@ -3476,6 +3482,7 @@ function OrderView({
                 : order.message}
         </p>
       </div>
+      {done && order.paid_at ? <VendProgress disco={order.provider_code} paidAt={order.paid_at} vendedAt={order.vended_at} done /> : null}
       {done && order.token ? (
         <div className="rounded-2xl border border-zener-gold/30 bg-zener-gold/[0.06] p-6 text-center">
           <p className="text-xs font-semibold text-white/45">Electricity token</p>
@@ -3533,6 +3540,13 @@ function OrderView({
             </div>
           ) : null}
         </>
+      ) : pending && order.paid_at ? (
+        <VendProgress
+          disco={order.provider_code}
+          paidAt={order.paid_at}
+          done={false}
+          slowNote={order.status === 'needs_review' || Date.now() - Date.parse(order.paid_at) > 2 * 60_000 ? order.message : undefined}
+        />
       ) : pending ? (
         <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] p-6 text-sm text-white/60">
           <Loader2 size={18} className="animate-spin text-zener-gold" /> {order.message || 'Processing…'}

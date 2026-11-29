@@ -288,6 +288,9 @@ export type GuestOrder = {
   // Someone else bought this to pay the customer's request.
   paid_for_you?: boolean;
   created_at: string;
+  // When the money arrived and when the token came back.
+  paid_at?: string;
+  vended_at?: string;
 };
 
 export type BankTransfer = { bank_name: string; account_number: string; account_name: string; amount_kobo?: number; expires_at?: string };
