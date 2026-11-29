@@ -2430,6 +2430,135 @@ function TransactionsPage() {
 // My meters
 // ---------------------------------------------------------------------------
 
+// AddMeterDialog saves a meter without buying: the DisCo confirms the
+// account name first.
+function AddMeterDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m: ApiMeter) => void }) {
+  const [discos, setDiscos] = useState<Disco[]>([]);
+  const [provider, setProvider] = useState('');
+  const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>('prepaid');
+  const [number, setNumber] = useState('');
+  const [label, setLabel] = useState('');
+  const [found, setFound] = useState<PublicMeter | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    guest
+      .discos()
+      .then((r) => {
+        setDiscos(r.discos);
+        setProvider((p) => p || r.discos.find((d) => d.provider_code === 'IKEDC')?.provider_code || r.discos[0]?.provider_code || '');
+      })
+      .catch((e) => setError(message(e)));
+  }, []);
+  useEffect(() => {
+    setFound(null);
+    setError('');
+    if (!provider || number.length < 11) return;
+    let live = true;
+    const t = window.setTimeout(async () => {
+      setChecking(true);
+      try {
+        const m = await guest.verify(provider, number, meterType);
+        if (live) setFound(m);
+      } catch (e) {
+        if (live) setError(message(e));
+      } finally {
+        if (live) setChecking(false);
+      }
+    }, 500);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [provider, number, meterType]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!found?.verified) return;
+    setSaving(true);
+    setError('');
+    try {
+      const m = await api.linkMeter({
+        provider_code: provider,
+        meter_number: number,
+        meter_type: meterType,
+        label: label.trim() || found.customer_name.split(/\s+/)[0] || `Meter ${number.slice(-4)}`,
+        customer_name: found.customer_name,
+        address: found.address,
+      });
+      onAdded(m);
+    } catch (err) {
+      setError(message(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        onSubmit={(e) => void save(e)}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add a meter"
+        className="max-h-[94vh] w-full max-w-md space-y-5 overflow-auto rounded-2xl border border-white/[0.1] bg-[rgb(var(--zener-surface))] p-6 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">Add a meter</h2>
+            <p className="text-sm text-white/45">Save it now, buy whenever you need to.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-white/45 hover:bg-white/[0.06] hover:text-white">
+            <X size={18} />
+          </button>
+        </div>
+        <Field label="Electricity company">
+          <DiscoPicker discos={discos} value={provider} onChange={setProvider} />
+        </Field>
+        <Field label="Meter type">
+          <Segmented value={meterType} onChange={setMeterType} options={[['prepaid', 'Prepaid'], ['postpaid', 'Postpaid']]} />
+        </Field>
+        <Field label="Meter number">
+          <div className="relative">
+            <input
+              inputMode="numeric"
+              autoComplete="off"
+              value={number}
+              onChange={(e) => setNumber(e.target.value.replace(/\D/g, '').slice(0, 20))}
+              placeholder="Enter the meter number"
+              className={`${inputCls} pr-11 tracking-wide`}
+              autoFocus
+            />
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2">
+              {checking ? <Loader2 size={18} className="animate-spin text-white/40" /> : found?.verified ? <Check size={18} className="text-zener-success" /> : null}
+            </span>
+          </div>
+          {found?.verified ? (
+            <p className="mt-2 text-sm">
+              <span className="font-semibold text-white">{found.customer_name}</span>
+              {found.address ? <span className="text-white/40"> · {found.address}</span> : null}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-white/35">We confirm the account name with your DisCo.</p>
+          )}
+        </Field>
+        <Field label="Name for this meter" hint="Optional">
+          <input value={label} onChange={(e) => setLabel(e.target.value.slice(0, 40))} placeholder="e.g. Home, Shop, Mum's flat" className={inputCls} />
+        </Field>
+        {error ? <p className="text-sm text-zener-danger">{error}</p> : null}
+        <button
+          type="submit"
+          disabled={!found?.verified || saving}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+        >
+          {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} strokeWidth={3} />} Save meter
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function MetersPage() {
   const { nav } = useAcct();
   const [meters, setMeters] = useState<ApiMeter[] | null>(null);
@@ -2437,6 +2566,7 @@ function MetersPage() {
   const [qr, setQr] = useState<ApiMeter | null>(null);
   const closeQr = useCallback(() => setQr(null), []);
   const [error, setError] = useState('');
+  const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'));
 
   useEffect(() => {
     api
@@ -2467,14 +2597,23 @@ function MetersPage() {
         title="My meters"
         sub="Meters you buy for are saved here. Share a meter's QR code so anyone can scan and pay for it."
         action={
-          <button type="button" onClick={() => nav('/')} className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110">
+          <button type="button" onClick={() => setAdding(true)} className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110">
             <Plus size={16} strokeWidth={3} /> Add meter
           </button>
         }
       />
+      {adding ? (
+        <AddMeterDialog
+          onClose={() => setAdding(false)}
+          onAdded={(m) => {
+            setMeters((ms) => [...(ms ?? []), m]);
+            setAdding(false);
+          }}
+        />
+      ) : null}
       {error ? <ErrorBox text={error} /> : null}
       {meters === null ? <Spinner /> : meters.length === 0 ? (
-        <Empty text="No saved meters yet. Buy for a meter and it is saved here." action="Buy electricity" onAction={() => nav('/')} />
+        <Empty text="No saved meters yet. Add your meter to buy faster next time." action="Add meter" onAction={() => setAdding(true)} />
       ) : (
         <div className={`${card} overflow-hidden`}>
           <table className="hidden w-full text-sm md:table">
