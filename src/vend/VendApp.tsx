@@ -45,6 +45,7 @@ import { StaffPage, isStaff } from './staff';
 import { GiftPage, UnitsPage } from './units';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { IdentityCard } from './identity';
+import { VendProgress } from './progress';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -677,6 +678,8 @@ function BuyPage({
   const [scheduled, setScheduled] = useState('');
   const [error, setError] = useState('');
   const [paying, setPaying] = useState(false);
+  // A wallet purchase waits on the DisCo inside the request (about 25 s).
+  const [buyingSince, setBuyingSince] = useState<number | null>(null);
   const [scanning, setScanning] = useState(false);
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<PaymentRequest | null>(null);
@@ -841,6 +844,7 @@ function BuyPage({
     if (!meter?.verified) return setError('Enter a meter number we can verify.');
     if (!amountOk) return setError(`Enter an amount between ${formatCurrency(minNaira)} and ${formatCurrency(maxNaira)}.`);
     setPaying(true);
+    if (method === 'wallet') setBuyingSince(Date.now());
     try {
       const o = await account.order(
         {
@@ -867,6 +871,7 @@ function BuyPage({
     } catch (e) {
       setError(message(e));
       setPaying(false);
+      setBuyingSince(null);
     }
   };
 
@@ -1143,6 +1148,7 @@ function BuyPage({
                   ? `Pay ${formatCurrency(total)}`
                   : 'Pay'}
           </button>
+          {buyingSince !== null ? <VendProgress disco={disco?.provider_code ?? ''} paidAt={buyingSince} done={false} /> : null}
           {!repeating ? (
             <button
               type="button"
@@ -2716,9 +2722,9 @@ function WalletPage({ funded }: { funded: boolean }) {
         </div>
 
         <div className="order-first min-w-0 space-y-6 xl:order-none">
-          <section className={`${card} p-5`}>
+          <section className={`${card} p-4 sm:p-5`}>
             <WalletCard name={user.name || user.email} kobo={walletKobo} />
-            <div className="mt-5 grid grid-cols-4 gap-2">
+            <div className="mt-4 grid grid-cols-4 gap-1.5 sm:mt-5 sm:gap-2">
               <QuickAction label="Fund" onClick={fund} icon={<Plus size={19} />} />
               <QuickAction label="Buy" onClick={() => nav('/?pay=wallet')} icon={<ZMark size={18} />} />
               <QuickAction label="Meters" onClick={() => nav('/meters')} icon={<Gauge size={19} />} />
@@ -2905,17 +2911,18 @@ function WalletEntries({ entries, nav }: { entries: WalletEntry[]; nav: Nav }) {
 function WalletCard({ name, kobo }: { name: string; kobo: number | null }) {
   const brand = useBrand();
   return (
-    <div className="relative aspect-[1.6] overflow-hidden rounded-2xl border border-zener-gold/25 bg-[linear-gradient(135deg,rgb(var(--zener-gold)/0.22),rgb(var(--zener-gold)/0.04)_60%)] px-5 pb-8 pt-5">
-      <span className="pointer-events-none absolute -bottom-8 -right-6 text-zener-gold/[0.10]">
+    <div className="relative min-h-[168px] w-full overflow-hidden sm:aspect-[1.6] sm:min-h-0 rounded-2xl border border-zener-gold/25 bg-[linear-gradient(135deg,rgb(var(--zener-gold)/0.22),rgb(var(--zener-gold)/0.04)_60%)] px-4 pb-5 pt-4 sm:px-5 sm:pb-8 sm:pt-5">
+      <span className="pointer-events-none absolute -bottom-8 -right-6 origin-bottom-right scale-75 text-zener-gold/[0.10] sm:scale-100">
         <ZMark size={170} />
       </span>
       <div className="relative flex h-full flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-black tracking-[0.3em]">{brand.display_name.toUpperCase()}</span>
-          <span className="text-[11px] font-semibold text-white/50">Wallet</span>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <span className="truncate text-[11px] font-black tracking-[0.25em] sm:text-[12px] sm:tracking-[0.3em]">{brand.display_name.toUpperCase()}</span>
+          <span className="shrink-0 text-[11px] font-semibold text-white/50">Wallet</span>
         </div>
-        <p className="text-[28px] font-black tracking-tight">{kobo === null ? '—' : naira(kobo)}</p>
-        <div>
+        {/* Shrinks with the screen so a seven-figure balance stays on one line. */}
+        <p className="whitespace-nowrap text-[clamp(20px,7vw,28px)] font-black leading-tight tracking-tight tabular-nums">{kobo === null ? '—' : naira(kobo)}</p>
+        <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Account</p>
           <p className="truncate text-sm font-semibold">{name}</p>
         </div>
@@ -2926,11 +2933,11 @@ function WalletCard({ name, kobo }: { name: string; kobo: number | null }) {
 
 function QuickAction({ label, icon, onClick }: { label: string; icon: React.ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="group flex flex-col items-center gap-2">
-      <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/80 transition group-hover:border-zener-gold/40 group-hover:text-zener-gold">
+    <button type="button" onClick={onClick} className="group flex min-w-0 flex-col items-center gap-2">
+      <span className="grid h-11 w-11 place-items-center rounded-xl sm:h-12 sm:w-12 border border-white/[0.07] bg-white/[0.04] text-white/80 transition group-hover:border-zener-gold/40 group-hover:text-zener-gold">
         {icon}
       </span>
-      <span className="text-xs font-semibold text-white/60 group-hover:text-white">{label}</span>
+      <span className="max-w-full truncate text-xs font-semibold text-white/60 group-hover:text-white">{label}</span>
     </button>
   );
 }
@@ -3476,6 +3483,7 @@ function OrderView({
                 : order.message}
         </p>
       </div>
+      {done && order.paid_at ? <VendProgress disco={order.provider_code} paidAt={order.paid_at} vendedAt={order.vended_at} done /> : null}
       {done && order.token ? (
         <div className="rounded-2xl border border-zener-gold/30 bg-zener-gold/[0.06] p-6 text-center">
           <p className="text-xs font-semibold text-white/45">Electricity token</p>
@@ -3533,6 +3541,13 @@ function OrderView({
             </div>
           ) : null}
         </>
+      ) : pending && order.paid_at ? (
+        <VendProgress
+          disco={order.provider_code}
+          paidAt={order.paid_at}
+          done={false}
+          slowNote={order.status === 'needs_review' || Date.now() - Date.parse(order.paid_at) > 2 * 60_000 ? order.message : undefined}
+        />
       ) : pending ? (
         <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] p-6 text-sm text-white/60">
           <Loader2 size={18} className="animate-spin text-zener-gold" /> {order.message || 'Processing…'}
