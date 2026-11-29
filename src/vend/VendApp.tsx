@@ -46,6 +46,8 @@ import { GiftPage, UnitsPage } from './units';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
+import { HelpPage } from './support';
+import { VerificationCard, VerifiedBadge } from './verify';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -203,8 +205,8 @@ export default function VendRoot() {
     ) : p.startsWith('/profile') || p.startsWith('/password') ? (
       <ProfilePage />
 
-    ) : p.startsWith('/help') ? (
-      <HelpPage />
+    ) : p.startsWith('/help') || p.startsWith('/contact') ? (
+      <HelpPage user={user} />
     ) : p.startsWith('/staff') && isStaff(user.role) ? (
       <StaffPage role={user.role} />
     ) : p.startsWith('/airtime') ? (
@@ -322,7 +324,7 @@ const NAV: [string, string, (p: { size?: number }) => React.ReactNode][] = [
   ['/wallet', 'Wallet', Wallet],
   ['/units', 'Saved units', BatteryCharging],
   ['/profile', 'Profile', UserRound],
-  ['/help', 'Help', LifeBuoy],
+  ['/help', 'Help & contact', LifeBuoy],
 ];
 
 // The Zenerlink mark as a nav icon, tinted with the text colour like the other icons.
@@ -3133,7 +3135,7 @@ function ProfilePage() {
 
   return (
     <>
-      <PageTitle title="Profile" sub="Your details for receipts and DisCo purchases." />
+      <PageTitle title="Profile" sub="Your details for receipts and DisCo purchases." action={<VerifiedBadge user={user} className="mb-1 px-3 py-1 text-xs" />} />
       <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form onSubmit={(e) => void save(e)} className={`${card} space-y-5 p-6`}>
         <div className="flex items-center gap-4 pb-2">
@@ -3187,6 +3189,7 @@ function ProfilePage() {
           {done ? <span className="text-sm text-zener-success">Saved.</span> : null}
         </div>
       </form>
+      <VerificationCard user={user} onUser={setUser} />
       <IdentityCard />
       <LinkedMeters />
       <PasswordForm />
@@ -3293,40 +3296,6 @@ function PasswordForm() {
   );
 }
 
-function HelpPage() {
-  const brand = useBrand();
-  const faqs: [string, string][] = [
-    ['I paid but have no token', 'Most tokens arrive within seconds. If the DisCo is slow, the order shows "Delayed" and we keep trying. You will not be charged twice. If the DisCo fails, your money is refunded.'],
-    ['Where do I enter the token?', 'Type the 20 digits on your meter keypad and press Enter (or #, depending on your meter).'],
-    ['Why are my units different from the estimate?', 'Your DisCo calculates the final units from your tariff band. The units on your receipt are the DisCo’s figure.'],
-    ['Can I buy for someone else?', 'Yes. Enter their meter number. We show the name on the meter before you pay.'],
-  ];
-  return (
-    <>
-      <PageTitle title="Help" sub="Answers to common questions, or reach our team." />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className={`${card} divide-y divide-white/[0.06]`}>
-          {faqs.map(([q, a]) => (
-            <details key={q} className="group px-6 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-white/90">
-                {q}
-                <ChevronDown size={16} className="shrink-0 text-white/40 transition group-open:rotate-180" />
-              </summary>
-              <p className="mt-2 text-sm leading-6 text-white/55">{a}</p>
-            </details>
-          ))}
-        </div>
-        <div className={`${card} space-y-3 p-6 text-sm`}>
-          <p className="font-bold">Contact us</p>
-          {brand.support_email ? <a href={`mailto:${brand.support_email}`} className="block text-zener-gold hover:underline">{brand.support_email}</a> : null}
-          {brand.support_phone ? <a href={`tel:${brand.support_phone}`} className="block text-white/70 hover:text-white">{brand.support_phone}</a> : null}
-          {!brand.support_email && !brand.support_phone ? <p className="text-white/50">Support details coming soon.</p> : null}
-          <p className="text-xs text-white/35">Include your order reference so we can help faster.</p>
-        </div>
-      </div>
-    </>
-  );
-}
 
 
 

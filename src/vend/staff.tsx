@@ -5,14 +5,16 @@ import type { Bank, Dispute, PaymentForRefund, Payout, ReconItem, ReconRun, Stuc
 import { askConfirm } from './confirm';
 import { ErrorBox, Field, PageTitle, Spinner, card, inputCls, message, naira, shortDate } from './kit';
 import { BankPicker, PayoutPill } from './money';
+import { SupportTab } from './support';
 
 // Staff page: money leaving the pool, refunds, the nightly check against the
 // bank, and customers' "I paid but nothing came" reports.
 
 export const isStaff = (role: string) => ['tenant_admin', 'tenant_staff', 'platform_admin'].includes(role);
 
-type Tab = 'payouts' | 'stuck' | 'refund' | 'recon' | 'disputes';
+type Tab = 'support' | 'payouts' | 'stuck' | 'refund' | 'recon' | 'disputes';
 const TABS: [Tab, string][] = [
+  ['support', 'Support'],
   ['payouts', 'Withdrawals'],
   ['stuck', 'Stuck purchases'],
   ['refund', 'Refund'],
@@ -34,7 +36,7 @@ export function StaffPage({ role }: { role: string }) {
     <>
       <PageTitle
         title="Staff"
-        sub="Withdrawals, stuck purchases, refunds, the daily bank check and payment reports."
+        sub="Customer messages, withdrawals, stuck purchases, refunds, the daily bank check and payment reports."
         action={
           role === 'platform_admin' ? (
             <a
@@ -62,7 +64,7 @@ export function StaffPage({ role }: { role: string }) {
           ))}
         </div>
       </div>
-      {tab === 'payouts' ? <PayoutsTab /> : tab === 'stuck' ? <StuckTab admin={role !== 'tenant_staff'} /> : tab === 'refund' ? <RefundTab /> : tab === 'recon' ? <ReconTab /> : <DisputesTab />}
+      {tab === 'support' ? <SupportTab /> : tab === 'payouts' ? <PayoutsTab /> : tab === 'stuck' ? <StuckTab admin={role !== 'tenant_staff'} /> : tab === 'refund' ? <RefundTab /> : tab === 'recon' ? <ReconTab /> : <DisputesTab />}
     </>
   );
 }
