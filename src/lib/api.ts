@@ -74,6 +74,7 @@ export type Ticket = {
   created_at: string;
   updated_at: string;
 };
+export type EmailSendResult = { sent_to: string; sent?: string[]; failed?: { email: string; message: string }[] };
 export type PublicRatings = { ratings: number; avg_rating: number; stars: number[] };
 
 export type WalletEntry = {
@@ -376,7 +377,8 @@ export const requests = {
   pay: (code: string, input: { payment_method: 'checkout' | 'wallet' }, idempotencyKey: string) =>
     request<GuestOrder>('POST', `/v1/requests/${encodeURIComponent(code)}/pay`, input, { 'Idempotency-Key': idempotencyKey }),
   cancel: (code: string) => request<PaymentRequest>('POST', `/v1/requests/${encodeURIComponent(code)}/cancel`),
-  email: (code: string, email: string) => request<{ sent_to: string }>('POST', `/v1/requests/${encodeURIComponent(code)}/email`, { email }),
+  email: (code: string, emails: string[]) =>
+    request<EmailSendResult>('POST', `/v1/requests/${encodeURIComponent(code)}/email`, { emails }),
 };
 
 // ---- Money out: withdrawals, refunds, reconciliation, disputes ----
@@ -540,7 +542,8 @@ export const units = {
   gift: (code: string) => request<UnitGift>('GET', `/v1/units/gifts/${encodeURIComponent(code)}`),
   claim: (code: string) => request<UnitGift>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/claim`),
   cancel: (code: string) => request<UnitGift>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/cancel`),
-  email: (code: string, email: string) => request<{ sent_to: string }>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/email`, { email }),
+  email: (code: string, emails: string[]) =>
+    request<EmailSendResult>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/email`, { emails }),
 };
 
 export const support = {
