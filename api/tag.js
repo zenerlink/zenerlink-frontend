@@ -32,7 +32,7 @@ export default async function handler(req, res) {
   const url = `https://${host}/@${username}`;
   const title = t ? `Buy electricity for ${t.name}${t.verified ? ' ✓' : ''} (@${t.username}) | Zenerlink` : `@${username} | Zenerlink`;
   const desc = t
-    ? `Pay for ${t.name}’s ${t.provider_name} electricity in seconds. Their meter number stays private.`
+    ? `Pay for ${t.name}’s ${t.provider_name.replace(/\s+electric(ity)?(\s+distribution(\s+company)?)?$/i, '')} electricity in seconds. Their meter number stays private.`
     : 'Buy prepaid electricity tokens for every Nigerian DisCo in seconds.';
   html = html
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
