@@ -14,7 +14,10 @@ const VEND_PATHS = [
   '/order/', '/@', '/reset-password', '/t/', '/pay/', '/buy', '/staff', '/gift/', '/units',
   '/home', '/electricity', '/transactions', '/meters', '/wallet', '/profile', '/password', '/help', '/airtime', '/tv',
 ];
-const vend = APP_MODE === 'vend' || VEND_PATHS.some((p) => window.location.pathname.startsWith(p));
+// The installed app (home screen / Chrome app) is always the buy app, whatever
+// address it was installed from.
+const installed = window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: window-controls-overlay)').matches;
+const vend = APP_MODE === 'vend' || installed || VEND_PATHS.some((p) => window.location.pathname.startsWith(p));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>{vend ? <VendRoot /> : <App />}</React.StrictMode>,
