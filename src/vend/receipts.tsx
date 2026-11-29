@@ -1,3 +1,4 @@
+import { Wordmark } from './kit';
 import { useEffect, useState } from 'react';
 import { ArrowDownToLine, Check, Copy, FileText, Loader2, Share2, X } from 'lucide-react';
 import { ApiError, account, guest, koboToNaira } from '../lib/api';
@@ -281,7 +282,7 @@ export function TokenSharePage({ code }: { code: string }) {
   return (
     <div className="grid min-h-screen place-items-center bg-[#0b0b0b] px-5 py-10 text-white">
       <div className="w-full max-w-sm">
-        <a href={href('/')} className="text-[14px] font-black tracking-[0.34em]">{brand.display_name.toUpperCase()}</a>
+        <a href={href('/')} className="text-[14px] font-black tracking-[0.34em]"><Wordmark name={brand.display_name} /></a>
         <div className="mt-8 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
           {error ? (
             <p className="text-sm text-white/70">{error}</p>

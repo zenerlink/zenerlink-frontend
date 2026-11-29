@@ -39,7 +39,7 @@ import {
 import { brandedQr, brandedQrUrl } from './qr';
 import { ScanDialog } from './scan';
 import { ConfirmHost, askConfirm } from './confirm';
-import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate } from './kit';
+import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
 import { MissingPaymentDialog, WithdrawCard } from './money';
 import { StaffPage, isStaff } from './staff';
 import { GiftPage, UnitsPage } from './units';
@@ -243,7 +243,7 @@ function Split({ aside, children }: { aside?: React.ReactNode; children: React.R
       <aside className="relative flex flex-col overflow-hidden border-b border-white/[0.06] px-6 py-6 lg:min-h-screen lg:border-b-0 lg:border-r lg:px-12 lg:py-10">
         <div className="pointer-events-none absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-zener-gold/[0.10] blur-3xl" />
         <a href={href('/')} className="relative flex items-center gap-3">
-          <span className="text-[15px] font-black tracking-[0.3em]">{brand.display_name.toUpperCase()}</span>
+          <span className="text-[15px] font-black tracking-[0.3em]"><Wordmark name={brand.display_name} /></span>
         </a>
         <div className="relative mt-8 flex-1 lg:mt-16">{aside}</div>
         <SiteFooter className="relative mt-10 hidden lg:flex" />
@@ -384,7 +384,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[rgb(var(--zener-background))]/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <a {...link('/')} className="flex items-center gap-3">
-            <span className="text-[13px] font-black tracking-[0.2em] sm:text-[15px] sm:tracking-[0.3em]">{brand.display_name.toUpperCase()}</span>
+            <span className="text-[13px] font-black tracking-[0.2em] sm:text-[15px] sm:tracking-[0.3em]"><Wordmark name={brand.display_name} /></span>
           </a>
           <div className="flex items-center gap-1.5 sm:gap-3">
             <a
@@ -2919,7 +2919,7 @@ function WalletCard({ name, kobo }: { name: string; kobo: number | null }) {
       </span>
       <div className="relative flex h-full flex-col justify-between">
         <div className="flex min-w-0 items-center justify-between gap-3">
-          <span className="truncate text-[11px] font-black tracking-[0.25em] sm:text-[12px] sm:tracking-[0.3em]">{brand.display_name.toUpperCase()}</span>
+          <span className="truncate text-[11px] font-black tracking-[0.25em] sm:text-[12px] sm:tracking-[0.3em]"><Wordmark name={brand.display_name} /></span>
           <span className="shrink-0 text-[11px] font-semibold text-white/50">Wallet</span>
         </div>
         {/* Shrinks with the screen so a seven-figure balance stays on one line. */}

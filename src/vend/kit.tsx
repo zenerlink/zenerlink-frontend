@@ -4,6 +4,7 @@ import type { Disco } from '../lib/api';
 import { discoLogo } from '../assets/discos';
 import { ApiError, koboToNaira } from '../lib/api';
 import { formatCurrency } from '../lib/format';
+import boltMark from '../assets/logo-icon-white.svg';
 
 // Shared building blocks of the account pages.
 
@@ -166,4 +167,36 @@ export function estimateKwh(d: Disco, naira: number): number {
 
 export function formatKwh(kwh: number): string {
   return `${kwh.toLocaleString('en-NG', { maximumFractionDigits: kwh < 10 ? 1 : 0 })} kWh`;
+}
+
+// The brand name as a wordmark. For Zenerlink the bolt mark stands in for the
+// I in LINK (ZENERL⚡NK), in the text colour; other brands show their name.
+export function Wordmark({ name }: { name: string }) {
+  const up = name.toUpperCase();
+  if (up !== 'ZENERLINK') return <>{up}</>;
+  const img = `url("${boltMark}")`;
+  return (
+    <span aria-label="Zenerlink" className="inline-flex items-center whitespace-nowrap">
+      <span aria-hidden="true">ZENERL</span>
+      <span
+        aria-hidden="true"
+        className="inline-block shrink-0 bg-current"
+        style={{
+          width: '0.66em',
+          height: '1.02em',
+          // Letter spacing doesn't apply to the mark: space it like a letter.
+          marginRight: '0.3em',
+          WebkitMaskImage: img,
+          maskImage: img,
+          WebkitMaskSize: 'contain',
+          maskSize: 'contain',
+          WebkitMaskRepeat: 'no-repeat',
+          maskRepeat: 'no-repeat',
+          WebkitMaskPosition: 'center',
+          maskPosition: 'center',
+        }}
+      />
+      <span aria-hidden="true">NK</span>
+    </span>
+  );
 }

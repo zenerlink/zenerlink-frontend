@@ -1,3 +1,4 @@
+import { Wordmark as BrandWord } from './kit';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, Menu, QrCode, UserRound, X } from 'lucide-react';
 import { ApiError, api, guest } from '../lib/api';
@@ -56,7 +57,7 @@ function Wordmark({ onClick }: { onClick: () => void }) {
       }}
       className="text-[16px] font-black tracking-[0.34em] text-white"
     >
-      {brand.display_name.toUpperCase()}
+      <BrandWord name={brand.display_name} />
     </a>
   );
 }
@@ -311,7 +312,7 @@ function StickerShot() {
   }, []);
   return (
     <div className="mx-auto w-60 bg-white p-6 text-center text-black sm:w-64">
-      <p className="text-[11px] font-black tracking-[0.34em]">{brand.display_name.toUpperCase()}</p>
+      <p className="text-[11px] font-black tracking-[0.34em]"><BrandWord name={brand.display_name} /></p>
       <div className="mx-auto mt-5 aspect-square w-full">{qr ? <img src={qr} alt="" className="h-full w-full" /> : null}</div>
       <p className="mt-5 font-mono text-lg font-bold">0101 2345 678</p>
       <p className="mt-1 text-[11px] text-black/50">Scan to buy electricity</p>
@@ -574,7 +575,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
       <footer className="border-t border-white/[0.07]">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-white/40 sm:px-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-[14px] font-black tracking-[0.34em] text-white/80">{brand.display_name.toUpperCase()}</p>
+            <p className="text-[14px] font-black tracking-[0.34em] text-white/80"><BrandWord name={brand.display_name} /></p>
             <p className="mt-3">&copy; {brand.display_name}. A product of Zieon Energies Ltd, RC 9519634.</p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2">
