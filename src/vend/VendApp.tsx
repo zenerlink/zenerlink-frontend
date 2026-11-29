@@ -335,10 +335,10 @@ function ZMark({ size = 17 }: { size?: number }) {
       aria-hidden="true"
       className="inline-block shrink-0 bg-current"
       style={{
-        // The mark is wider than tall: let it spill past its square evenly so the label stays aligned.
-        width: size * 1.4,
+        // The bolt is taller than wide: centre it in its square so the label stays aligned.
+        width: size * 0.7,
         height: size,
-        marginInline: -size * 0.2,
+        marginInline: size * 0.15,
         WebkitMaskImage: img,
         maskImage: img,
         WebkitMaskSize: 'contain',
