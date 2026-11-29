@@ -58,6 +58,18 @@ export type User = {
   // Confirmed with a code sent there; both make a verified user.
   email_verified?: boolean;
   phone_verified?: boolean;
+  // Others can buy for this customer by @username, at this saved meter
+  username?: string;
+  username_meter_id?: string;
+};
+export type UsernameMeter = {
+  username: string;
+  name: string;
+  avatar?: string;
+  provider_code: string;
+  provider_name: string;
+  meter_type: 'prepaid' | 'postpaid';
+  meter_hint: string;
 };
 export type VerifyChannels = { email: boolean; phone: boolean };
 export type VerifySent = { channel: 'email' | 'phone'; sent_to: string; expires_in: number };
@@ -661,7 +673,16 @@ export type Schedule = {
 // ---- Account orders (buy page for signed-in customers) ----
 export const account = {
   order: (
-    input: { provider_code: string; meter_number: string; meter_type: string; amount_kobo: number; payment_method?: 'checkout' | 'wallet'; deliver_to?: DeliverTo },
+    input: {
+      provider_code?: string;
+      meter_number?: string;
+      meter_type?: string;
+      // Buy for another customer by @username instead of a meter number
+      to_username?: string;
+      amount_kobo: number;
+      payment_method?: 'checkout' | 'wallet';
+      deliver_to?: DeliverTo;
+    },
     idempotencyKey: string,
   ) => request<GuestOrder>('POST', '/v1/orders', input, { 'Idempotency-Key': idempotencyKey }),
   share: (id: string) => request<{ code: string; expires_at: string }>('POST', `/v1/orders/${encodeURIComponent(id)}/share`),
@@ -675,7 +696,9 @@ export const account = {
       `/v1/orders?limit=${q.limit}&offset=${q.offset}${q.status ? `&status=${q.status}` : ''}`,
     ),
   get: (id: string) => request<GuestOrder>('GET', `/v1/orders/${encodeURIComponent(id)}`),
-  updateProfile: (input: { name?: string; phone?: string }) => request<User>('PATCH', '/v1/me', input),
+  updateProfile: (input: { name?: string; phone?: string; username?: string; username_meter_id?: string }) => request<User>('PATCH', '/v1/me', input),
+  // Who @username is: a short name, their DisCo and meter type, never the meter number
+  username: (u: string) => request<UsernameMeter>('GET', `/v1/usernames/${encodeURIComponent(u.replace(/^@/, ''))}`),
   setAvatar: (image: string) => request<{ avatar: string }>('PUT', '/v1/me/avatar', { image }),
   removeAvatar: () => request<{ avatar: string }>('DELETE', '/v1/me/avatar'),
   changePassword: (current_password: string, new_password: string) =>
