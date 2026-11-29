@@ -1,3 +1,4 @@
+import { Wordmark } from './kit';
 import { useEffect } from 'react';
 import { useBrand } from '../lib/brand';
 import { applyPageSeo } from '../seo/site';
@@ -24,7 +25,7 @@ export function LegalPage({ doc, nav }: { doc: LegalDoc; nav: Nav }) {
             }}
             className="text-[15px] font-black tracking-[0.34em]"
           >
-            {brand.display_name.toUpperCase()}
+            <Wordmark name={brand.display_name} />
           </a>
           <LegalLinks nav={nav} current={doc.path} />
         </div>
