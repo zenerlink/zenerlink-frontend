@@ -3227,8 +3227,13 @@ function QuickAction({ label, icon, onClick }: { label: string; icon: React.Reac
 function FundWallet({ inputRef, funded, onFunded }: { inputRef: React.RefObject<HTMLInputElement>; funded: boolean; onFunded: () => void }) {
   // Funding by transfer to the customer's own account number, when the bank side is on.
   const [own, setOwn] = useState<BankTransfer | null | undefined>(undefined);
+  const [fee, setFee] = useState(0); // naira, per top-up
   useEffect(() => {
     let stop = false;
+    api
+      .wallet()
+      .then((w) => !stop && setFee(koboToNaira(w.fund_fee_kobo ?? 0)))
+      .catch(() => undefined);
     api
       .walletAccount()
       .then((a) => !stop && setOwn(a))
@@ -3254,14 +3259,18 @@ function FundWallet({ inputRef, funded, onFunded }: { inputRef: React.RefObject<
           <p className="mt-1 text-sm text-white/45">Transfer any amount to your own Zenerlink account:</p>
         </div>
         <TransferDetails transfer={own} waiting={false} />
-        <p className="text-xs text-white/35">Money arrives in your wallet within seconds. A small bank fee may apply.</p>
+        <p className="text-xs text-white/35">
+          {fee
+            ? `Money arrives in your wallet within seconds. Each transfer has a ${formatCurrency(fee)} fee: send ${formatCurrency(1000 + fee)} to get ${formatCurrency(1000)}.`
+            : 'Money arrives in your wallet within seconds. A small bank fee may apply.'}
+        </p>
       </section>
     );
   }
-  return <FundByCheckout inputRef={inputRef} funded={funded} onFunded={onFunded} />;
+  return <FundByCheckout inputRef={inputRef} funded={funded} onFunded={onFunded} fee={fee} />;
 }
 
-function FundByCheckout({ inputRef, funded, onFunded }: { inputRef: React.RefObject<HTMLInputElement>; funded: boolean; onFunded: () => void }) {
+function FundByCheckout({ inputRef, funded, onFunded, fee }: { inputRef: React.RefObject<HTMLInputElement>; funded: boolean; onFunded: () => void; fee: number }) {
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -3325,6 +3334,22 @@ function FundByCheckout({ inputRef, funded, onFunded }: { inputRef: React.RefObj
           </button>
         ))}
       </div>
+      {fee && ok ? (
+        <div className="space-y-1.5 rounded-xl bg-white/[0.03] px-4 py-3 text-sm">
+          <div className="flex justify-between text-white/50">
+            <span>Added to wallet</span>
+            <span>{formatCurrency(value)}</span>
+          </div>
+          <div className="flex justify-between text-white/50">
+            <span>Top-up fee</span>
+            <span>{formatCurrency(fee)}</span>
+          </div>
+          <div className="flex justify-between font-semibold">
+            <span>You pay</span>
+            <span>{formatCurrency(value + fee)}</span>
+          </div>
+        </div>
+      ) : null}
       {error ? <ErrorBox text={error} /> : null}
       {note ? <p className="rounded-lg bg-zener-success/10 px-3.5 py-2.5 text-sm text-zener-success">{note}</p> : null}
       <button
@@ -3334,7 +3359,7 @@ function FundByCheckout({ inputRef, funded, onFunded }: { inputRef: React.RefObj
         className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy && <Loader2 size={17} className="animate-spin" />}
-        {value > 0 ? `Fund ${formatCurrency(value)}` : 'Fund wallet'}
+        {value > 0 ? (fee ? `Pay ${formatCurrency(value + fee)}` : `Fund ${formatCurrency(value)}`) : 'Fund wallet'}
       </button>
       <p className="flex items-center justify-center gap-1.5 text-xs text-white/35"><Lock size={12} /> Card, transfer or USSD, processed securely</p>
     </section>

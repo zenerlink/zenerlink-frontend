@@ -277,7 +277,8 @@ export const api = {
   confirmVerifyCode: (channel: 'email' | 'phone', code: string) => request<User>('POST', '/v1/me/verify/confirm', { channel, code }),
   publicTag: (u: string) => raw<PublicTag>('GET', `/v1/public/tags/${encodeURIComponent(u)}`, undefined, { 'X-Tenant': TENANT }),
   ratings: () => raw<PublicRatings>('GET', '/v1/public/ratings', undefined, { 'X-Tenant': TENANT }),
-  wallet: () => request<{ balance_kobo: number; reward_balance_kobo: number }>('GET', '/v1/wallet'),
+  // fund_fee_kobo: taken from each top-up ("add ₦1,000" pays ₦1,000 + fee)
+  wallet: () => request<{ balance_kobo: number; reward_balance_kobo: number; fund_fee_kobo?: number }>('GET', '/v1/wallet'),
   // callback_url: where the payment page returns the buyer (an approved origin).
   fundWallet: (amount_kobo: number, method: 'card' | 'bank_transfer', callback_url?: string) =>
     request<{ payment: Purchase['payment']; wallet: { balance_kobo: number }; sandbox: boolean }>(
