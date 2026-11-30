@@ -832,7 +832,6 @@ function BuyPage({
   const amountOk = Number.isFinite(value) && value >= minNaira && value <= maxNaira;
   const total = amountOk ? value + methodFee : value;
   const walletShort = !repeating && method === 'wallet' && walletKobo !== null && amountOk && nairaToKobo(total) > walletKobo;
-  const feeNote = (m: 'checkout' | 'wallet') => (feeFor(m) > 0 ? ` · ₦${feeFor(m).toLocaleString('en-NG')} fee` : feeFor(m === 'wallet' ? 'checkout' : 'wallet') > 0 ? ' · No fee' : '');
   const ready = !!meter?.verified && amountOk && !walletShort;
   const kwh = disco ? estimateKwh(disco, value) : 0;
 
@@ -1151,7 +1150,7 @@ function BuyPage({
                 active
                 onClick={() => undefined}
                 title="Wallet"
-                sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}${feeNote('wallet')}`}
+                sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
               />
               {walletKobo !== null && amountOk && nairaToKobo(total) > walletKobo ? (
                 <p className="mt-2 text-sm text-yellow-300/90">
@@ -1167,13 +1166,13 @@ function BuyPage({
                   active={method === 'checkout'}
                   onClick={() => setMethod('checkout')}
                   title={checkoutKind === 'transfer' ? 'Bank transfer' : 'Card, transfer or USSD'}
-                  sub={`${checkoutKind === 'transfer' ? 'Pay from any bank app' : 'Secure checkout'}${feeNote('checkout')}`}
+                  sub={`${checkoutKind === 'transfer' ? 'Pay from any bank app' : 'Secure checkout'}`}
                 />
                 <MethodOption
                   active={method === 'wallet'}
                   onClick={() => setMethod('wallet')}
                   title="Wallet"
-                  sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}${feeNote('wallet')}`}
+                  sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
                 />
               </div>
               {walletShort ? (
@@ -1260,7 +1259,7 @@ function BuyPage({
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-sm font-semibold text-white/80 transition hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               {asking ? <Loader2 size={16} className="animate-spin" /> : <QrCode size={16} />}
-              {value > 0 && amountOk ? `Ask someone to pay ${formatCurrency(value)}` : 'Ask someone to pay'}
+              Ask someone to pay
             </button>
           ) : null}
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-white/35">
