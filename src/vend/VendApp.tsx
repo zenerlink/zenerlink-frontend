@@ -650,6 +650,23 @@ const MOBILE_NAV: [string, string, (p: { size?: number }) => React.ReactNode][] 
 // Buy
 // ---------------------------------------------------------------------------
 
+const PICK_KEY = 'zenerlink.lastDisco';
+function lastPick(): { disco: string; type: 'prepaid' | 'postpaid' } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(PICK_KEY) ?? 'null');
+    return v && typeof v.disco === 'string' ? { disco: v.disco, type: v.type === 'postpaid' ? 'postpaid' : 'prepaid' } : null;
+  } catch {
+    return null;
+  }
+}
+function savePick(v: { disco: string; type: 'prepaid' | 'postpaid' }) {
+  try {
+    localStorage.setItem(PICK_KEY, JSON.stringify(v));
+  } catch {
+    /* private mode */
+  }
+}
+
 function BuyPage({
   meterId,
   prefill,
@@ -674,8 +691,9 @@ function BuyPage({
   const [saved, setSaved] = useState<ApiMeter[]>([]);
   const [addingMeter, setAddingMeter] = useState(false);
   const [recent, setRecent] = useState<GuestOrder[]>([]);
-  const [provider, setProvider] = useState(prefill?.disco ?? '');
-  const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>(prefill?.type ?? 'prepaid');
+  // The DisCo and meter type start as last time (this device), else the last purchase.
+  const [provider, setProvider] = useState(prefill?.disco ?? lastPick()?.disco ?? '');
+  const [meterType, setMeterType] = useState<'prepaid' | 'postpaid'>(prefill?.type ?? lastPick()?.type ?? 'prepaid');
   const [meterNumber, setMeterNumber] = useState(prefill?.meter ?? (tag ? `@${tag}` : ''));
   // "@ada" (or any letters) buys for another customer by username
   const isUsername = meterNumber.startsWith('@') || /[a-z_]/i.test(meterNumber);
@@ -729,6 +747,16 @@ function BuyPage({
     setProvider(m.provider_code);
     setMeterType(m.meter_type);
     setMeterNumber(m.meter_number);
+    savePick({ disco: m.provider_code, type: m.meter_type === 'postpaid' ? 'postpaid' : 'prepaid' });
+  };
+  // Only the customer's own choices are remembered, not the defaults.
+  const chooseDisco = (d: string) => {
+    setProvider(d);
+    savePick({ disco: d, type: meterType });
+  };
+  const chooseType = (t: 'prepaid' | 'postpaid') => {
+    setMeterType(t);
+    if (provider) savePick({ disco: provider, type: t });
   };
 
   useEffect(() => {
@@ -739,7 +767,7 @@ function BuyPage({
         setChannels(r.delivery_channels ?? []);
         setCheckoutKind(r.checkout === 'transfer' ? 'transfer' : 'hosted');
         setProvider(
-          (p) => r.discos.find((d) => d.provider_code === p)?.provider_code || r.discos.find((d) => d.provider_code === 'IKEDC')?.provider_code || r.discos[0]?.provider_code || '',
+          (p) => r.discos.find((d) => d.provider_code === p)?.provider_code || r.discos.find((d) => d.provider_code === 'AEDC')?.provider_code || r.discos[0]?.provider_code || '',
         );
       })
       .catch((e) => setError(message(e)));
@@ -754,7 +782,15 @@ function BuyPage({
       .catch(() => undefined);
     account
       .orders(100)
-      .then((r) => setRecent(r.orders))
+      .then((r) => {
+        setRecent(r.orders);
+        // A new device: start from the last DisCo bought for.
+        const last = r.orders[0];
+        if (last && !prefill && !lastPick() && !meterId) {
+          setProvider(last.provider_code);
+          setMeterType(last.meter_type === 'postpaid' ? 'postpaid' : 'prepaid');
+        }
+      })
       .catch(() => undefined);
     loadSchedules();
     loadRequests();
@@ -1001,10 +1037,10 @@ function BuyPage({
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Electricity company">
-              <DiscoPicker discos={discos} value={provider} onChange={setProvider} />
+              <DiscoPicker discos={discos} value={provider} onChange={chooseDisco} />
             </Field>
             <Field label="Meter type">
-              <Segmented value={meterType} onChange={setMeterType} options={[['prepaid', 'Prepaid'], ['postpaid', 'Postpaid']]} />
+              <Segmented value={meterType} onChange={chooseType} options={[['prepaid', 'Prepaid'], ['postpaid', 'Postpaid']]} />
             </Field>
           </div>
 
