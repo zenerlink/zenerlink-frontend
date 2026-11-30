@@ -830,6 +830,8 @@ function BuyPage({
   const feeFor = (m: 'checkout' | 'wallet') => koboToNaira((m === 'wallet' ? disco?.wallet_fee_kobo : disco?.checkout_fee_kobo) ?? 0);
   const methodFee = feeFor(repeating ? 'wallet' : method);
   const amountOk = Number.isFinite(value) && value >= minNaira && value <= maxNaira;
+  // Typed but outside the DisCo's limits: say so at the field, not only on Pay.
+  const amountBad = amount !== '' && value > 0 && !amountOk;
   const total = amountOk ? value + methodFee : value;
   const walletShort = !repeating && method === 'wallet' && walletKobo !== null && amountOk && nairaToKobo(total) > walletKobo;
   const ready = !!meter?.verified && amountOk && !walletShort;
@@ -1076,12 +1078,20 @@ function BuyPage({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
                 placeholder="0"
-                className={`${inputCls} pl-9 pr-28 text-lg font-semibold`}
+                aria-invalid={amountBad}
+                className={`${inputCls} pl-9 pr-28 text-lg font-semibold ${amountBad ? '!border-zener-danger/70 focus:!ring-zener-danger/10' : ''}`}
               />
-              {kwh > 0 ? (
+              {kwh > 0 && !amountBad ? (
                 <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zener-gold">≈ {formatKwh(kwh)}</span>
               ) : null}
             </div>
+            {amountBad ? (
+              <p role="alert" className="mt-2 text-xs font-medium text-zener-danger">
+                {value < minNaira
+                  ? `The least you can buy${disco ? ` for ${disco.provider_name}` : ''} is ${formatCurrency(minNaira)}.`
+                  : `The most you can buy at once is ${formatCurrency(maxNaira)}.`}
+              </p>
+            ) : null}
             <div className="mt-2.5 grid grid-cols-4 gap-2">
               {QUICK.map((q) => (
                 <button
@@ -1096,7 +1106,7 @@ function BuyPage({
                 </button>
               ))}
             </div>
-            {kwh > 0 ? (
+            {kwh > 0 && !amountBad ? (
               <p className="mt-2 text-xs text-white/35">
                 Estimate at ₦{(disco!.rate_kobo_per_kwh! / 100).toLocaleString('en-NG')}/kWh. Your DisCo sets the final units by your tariff band.
               </p>
