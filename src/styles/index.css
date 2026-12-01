@@ -108,6 +108,9 @@ body {
   .text-white\/70:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.78); }
   .text-white\/75:not(.theme-dark *),
   .text-white\/80:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.85); }
+  /* Gold buttons: the light-mode gold is dark enough for white text, which
+     reads cleaner on white pages; dark mode keeps black on the brighter gold. */
+  .bg-zener-gold.text-black:not(.theme-dark *) { color: #fff; }
   .placeholder\:text-white\/30:not(.theme-dark *)::placeholder,
   .placeholder\:text-white\/35:not(.theme-dark *)::placeholder,
   .placeholder\:text-white\/40:not(.theme-dark *)::placeholder { color: rgb(var(--zl-white) / 0.45); }
