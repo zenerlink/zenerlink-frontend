@@ -962,7 +962,7 @@ function BuyPage({
 
   return (
     <>
-      <PageTitle title={firstName(user) ? `Hi ${firstName(user)}` : 'Buy electricity'} sub="Recharge any prepaid meter on any DisCo. Your token appears the moment payment is confirmed." />
+      <PageTitle title={firstName(user) ? `Hi ${firstName(user)}` : 'Buy electricity'} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className={`${card} min-w-0 space-y-6 p-5 sm:p-7`}>
           {addingMeter ? (
