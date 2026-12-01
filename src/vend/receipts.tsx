@@ -387,21 +387,47 @@ function statementHtml(st: Statement, brand: string) {
     )
     .join('');
   const period = `${new Date(st.from).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })} to ${new Date(st.to).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const generated = new Date().toLocaleString('en-NG', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // The bolt mark, as on the app icon; another brand gets its name only.
+  const bolt = (fill: string, h: number) =>
+    `<svg viewBox="16 0 70 100" height="${h}" style="vertical-align:-0.12em"><path d="M62 2L18 58L54 58Z" fill="none" stroke="${fill}" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<path d="M46 38L82 38L36 98Z" fill="none" stroke="${fill}" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  const zen = brand.toUpperCase() === 'ZENERLINK';
+  const mark = zen ? `<span class="tile">${bolt('#fff', 22)}</span>` : '';
+  const word = zen ? `ZENERL<span class="b">${bolt('#0b0b0b', 15)}</span>NK` : esc(brand.toUpperCase());
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(brand)} statement ${st.from} to ${st.to}</title><style>
-@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:12px;margin:0}
-header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:10px}
-.brand{font-weight:800;letter-spacing:4px;font-size:16px}.muted{color:#666}h2{font-size:13px;margin:22px 0 6px}
-.sum{display:flex;gap:10px;margin-top:16px}.sum div{flex:1;border:1px solid #ddd;border-radius:6px;padding:8px 10px}.sum b{display:block;font-size:15px;margin-top:2px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #eee}th{font-size:11px;color:#666;border-bottom:1px solid #bbb}.n{text-align:right;white-space:nowrap}
-footer{margin-top:24px;color:#888;font-size:10px}</style></head><body>
-<header><div><div class="brand">${esc(brand.toUpperCase())}</div><div class="muted">Account statement</div></div>
-<div style="text-align:right"><b>${esc(st.name || st.email)}</b><div class="muted">${esc(st.email)}</div><div class="muted">${esc(period)}</div></div></header>
-<div class="sum"><div><span class="muted">Spent on electricity</span><b>${esc(naira(st.spent_kobo))}</b></div><div><span class="muted">Successful purchases</span><b>${st.successful_purchases}</b></div>
-<div><span class="muted">Energy bought</span><b>${st.energy_kwh.toFixed(1)} kWh</b></div><div><span class="muted">Wallet balance</span><b>${esc(naira(st.wallet_closing_kobo))}</b></div></div>
-<h2>Electricity purchases</h2>${purchases ? `<table><tr><th>Date</th><th>DisCo</th><th>Meter</th><th>Units</th><th>Token</th><th>Status</th><th class="n">Amount</th></tr>${purchases}</table>` : '<p class="muted">No purchases in this period.</p>'}
-<h2>Wallet</h2><p class="muted">Opening balance ${esc(naira(st.wallet_opening_kobo))} · Closing balance ${esc(naira(st.wallet_closing_kobo))}</p>
-${wallet ? `<table><tr><th>Date</th><th>Description</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Balance</th></tr>${wallet}</table>` : '<p class="muted">No wallet activity in this period.</p>'}
-<footer>${esc(brand)} is a product of Zieon Energies Ltd (RC 9519634). Generated ${new Date().toLocaleString('en-NG')}. Fees, where charged, are included in amounts.</footer>
+@page{size:A4;margin:0}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;font-size:11.5px;margin:0;padding:14mm 14mm 12mm}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:10px}
+.tile{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:#0b0b0b}
+.word{font-weight:800;letter-spacing:4px;font-size:17px;line-height:1}.word .b{display:inline-block;margin:0 3px 0 1px}
+.doc{text-align:right}.doc h1{margin:0;font-size:18px;letter-spacing:-0.2px}.doc p{margin:2px 0 0}
+.bar{height:3px;background:#b0681e;border-radius:2px;margin:14px 0 16px}
+.muted{color:#6b6b6b}
+.meta{display:flex;justify-content:space-between;gap:20px}.meta b{display:block;font-size:12.5px;margin-bottom:2px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.sum div{background:#faf4ec;border-radius:8px;padding:10px 12px}.sum span{color:#7a5a36;font-size:10.5px}
+.sum b{display:block;font-size:16px;margin-top:3px;color:#111}
+h2{font-size:12.5px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h2:before{content:'';width:3px;height:13px;background:#b0681e;border-radius:2px}
+table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}
+th{background:#f4f4f4;color:#555;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;text-align:left;padding:7px 6px}
+td{padding:7px 6px;border-bottom:1px solid #eee}.n{text-align:right;white-space:nowrap}
+footer{margin-top:26px;padding-top:10px;border-top:1px solid #e5e5e5;color:#888;font-size:9.5px;display:flex;justify-content:space-between;gap:16px}
+</style></head><body>
+<div class="top"><div class="logo">${mark}<div class="word">${word}</div></div>
+<div class="doc"><h1>Account statement</h1><p class="muted">${esc(period)}</p></div></div>
+<div class="bar"></div>
+<div class="meta"><div><b>${esc(st.name || st.email)}</b><span class="muted">${esc(st.email)}</span></div>
+<div style="text-align:right"><span class="muted">Generated</span><br>${esc(generated)}</div></div>
+<div class="sum"><div><span>Spent on electricity</span><b>${esc(naira(st.spent_kobo))}</b></div><div><span>Successful purchases</span><b>${st.successful_purchases}</b></div>
+<div><span>Energy bought</span><b>${st.energy_kwh.toFixed(1)} kWh</b></div><div><span>Wallet balance</span><b>${esc(naira(st.wallet_closing_kobo))}</b></div></div>
+<h2>Electricity purchases</h2>${purchases ? `<table><thead><tr><th>Date</th><th>DisCo</th><th>Meter</th><th>Units</th><th>Token</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${purchases}</tbody></table>` : '<p class="muted">No purchases in this period.</p>'}
+<h2>Wallet</h2><p class="muted" style="margin:0 0 8px">Opening balance ${esc(naira(st.wallet_opening_kobo))} · Closing balance ${esc(naira(st.wallet_closing_kobo))}</p>
+${wallet ? `<table><thead><tr><th>Date</th><th>Description</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Balance</th></tr></thead><tbody>${wallet}</tbody></table>` : '<p class="muted">No wallet activity in this period.</p>'}
+<footer><span>${esc(brand)} is a product of Zieon Energies Ltd (RC 9519634). Fees, where charged, are included in amounts.</span><span style="white-space:nowrap">support@zenerlink.com · zenerlink.com</span></footer>
 <script>window.onload=()=>setTimeout(()=>print(),150)</script></body></html>`;
 }
 
