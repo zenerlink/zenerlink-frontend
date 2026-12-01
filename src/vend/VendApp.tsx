@@ -666,6 +666,23 @@ function savePick(v: { disco: string; type: 'prepaid' | 'postpaid' }) {
     /* private mode */
   }
 }
+// The meter last bought for or picked on this device.
+const METER_KEY = 'zenerlink.lastMeter';
+function lastMeter(): string | null {
+  try {
+    const v = localStorage.getItem(METER_KEY);
+    return v && /^\d{6,15}$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function saveMeter(n: string) {
+  try {
+    if (/^\d{6,15}$/.test(n)) localStorage.setItem(METER_KEY, n);
+  } catch {
+    /* private mode */
+  }
+}
 
 function BuyPage({
   meterId,
@@ -743,11 +760,15 @@ function BuyPage({
       .catch(() => undefined);
   }, []);
 
+  // Saved meters and past orders are both in: the form can start on the last meter.
+  const [loaded, setLoaded] = useState({ meters: false, orders: false });
+  const autoPicked = useRef(false);
   const pickSaved = (m: ApiMeter) => {
     setProvider(m.provider_code);
     setMeterType(m.meter_type);
     setMeterNumber(m.meter_number);
     savePick({ disco: m.provider_code, type: m.meter_type === 'postpaid' ? 'postpaid' : 'prepaid' });
+    saveMeter(m.meter_number);
   };
   // Only the customer's own choices are remembered, not the defaults.
   const chooseDisco = (d: string) => {
@@ -779,7 +800,8 @@ function BuyPage({
         const pre = ms.find((m) => m.id === meterId);
         if (pre) pickSaved(pre);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoaded((l) => ({ ...l, meters: true })));
     account
       .orders(100)
       .then((r) => {
@@ -791,10 +813,28 @@ function BuyPage({
           setMeterType(last.meter_type === 'postpaid' ? 'postpaid' : 'prepaid');
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoaded((l) => ({ ...l, orders: true })));
     loadSchedules();
     loadRequests();
   }, [meterId, loadSchedules, loadRequests]);
+
+  // Start on the meter used last: the one picked or bought for on this
+  // device, else the newest purchase's meter. Only a saved meter is picked,
+  // and only into an empty form.
+  useEffect(() => {
+    if (autoPicked.current || !loaded.meters || !loaded.orders) return;
+    autoPicked.current = true;
+    if (prefill || tag || meterId || meterNumber) return;
+    const want = lastMeter() ?? recent.find((o) => /^\d+$/.test(o.meter_number))?.meter_number;
+    const m = saved.find((x) => x.meter_number === want);
+    if (m) {
+      setProvider(m.provider_code);
+      setMeterType(m.meter_type);
+      setMeterNumber(m.meter_number);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
 
   // A changed form is a new purchase (new idempotency key).
   useEffect(() => {
@@ -947,6 +987,7 @@ function BuyPage({
         },
         idemKey.current,
       );
+      if (!recipient) saveMeter(meterNumber);
       if (o.status === 'payment_pending' && o.checkout_url && !o.bank_transfer) {
         window.location.assign(o.checkout_url);
         return;
