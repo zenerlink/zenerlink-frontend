@@ -344,7 +344,18 @@ export type BulkItem = { provider_code?: string; meter_number?: string; meter_ty
 // failed: items not bought (and not charged); index: order id -> item position.
 export type BulkResult = { orders: GuestOrder[]; failed: { index: number; code: string; message: string }[]; index: Record<string, number> };
 
-export type BankTransfer = { bank_name: string; account_number: string; account_name: string; amount_kobo?: number; expires_at?: string };
+// own: the buyer's own account, which takes any amount (our fee comes out of
+// what arrives); otherwise a one-time account that takes only amount_kobo.
+// rejected_kobo: a transfer of that amount was sent back for not matching.
+export type BankTransfer = {
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  amount_kobo?: number;
+  expires_at?: string;
+  own?: boolean;
+  rejected_kobo?: number;
+};
 
 export const guest = {
   // checkout: "transfer" = pay into an account number, "hosted" = a payment page.

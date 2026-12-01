@@ -4054,7 +4054,10 @@ function OrderView({
 // order (with its countdown) or the customer's own wallet account.
 function TransferDetails({ transfer, note, waiting = true }: { transfer: BankTransfer; note?: string; waiting?: boolean }) {
   const brand = useBrand();
-  const left = useCountdown(transfer.expires_at);
+  // The own account takes any amount at any time; only a one-time account runs out.
+  const countdown = useCountdown(transfer.expires_at);
+  const left = transfer.own ? null : countdown;
+  const amount = transfer.amount_kobo;
   const isPayRep = /payrep/i.test(transfer.bank_name);
   return (
     <div className={`${card} space-y-3 p-6 text-sm`}>
@@ -4089,6 +4092,27 @@ function TransferDetails({ transfer, note, waiting = true }: { transfer: BankTra
         </span>
       </div>
       <SummaryRow label="Name" value={transfer.account_name} />
+      {amount ? (
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-white/45">Amount</span>
+          <span className="flex items-center gap-2">
+            <span className="text-base font-bold">{naira(amount)}</span>
+            <CopyButton text={String(amount / 100)} />
+          </span>
+        </div>
+      ) : null}
+      {amount && transfer.rejected_kobo ? (
+        <p className="rounded-lg bg-zener-danger/10 px-3.5 py-3 text-zener-danger">
+          Your {naira(transfer.rejected_kobo)} transfer was sent back to your bank. Send exactly {naira(amount)} to this account.
+        </p>
+      ) : null}
+      {amount ? (
+        <p className="text-white/60">
+          {transfer.own
+            ? 'This is your own Zenerlink account. Sent a different amount? We adjust your electricity to match, with our fee taken from what you send.'
+            : `Send exactly ${naira(amount)}. Any other amount is returned to your bank.`}
+        </p>
+      ) : null}
       {left !== null || note ? (
         <div className="space-y-1 border-t border-white/[0.08] pt-3 text-white/60">
           {left !== null ? <p className="font-semibold text-white">{left > 0 ? `Expires in ${mmss(left)}` : 'This account has expired'}</p> : null}
