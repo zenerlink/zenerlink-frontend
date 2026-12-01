@@ -358,7 +358,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
   const short = focus ? (focus.name.match(/\(([^)]+)\)/)?.[1] ?? focus.name) : '';
 
   return (
-    <div ref={revealRef} className="min-h-screen bg-black text-white">
+    <div ref={revealRef} className="theme-dark min-h-screen bg-black text-white">
       <TopNav nav={nav} signedIn={signedIn} />
 
       {/* Hero */}
@@ -694,7 +694,7 @@ function DiscoMark({ code, logoUrl }: { code: string; logoUrl?: string }) {
   const [broken, setBroken] = useState(false);
   const src = discoLogo(code, logoUrl);
   if (src && !broken) {
-    return <img src={src} alt="" onError={() => setBroken(true)} className="h-9 w-9 shrink-0 rounded bg-white object-contain" />;
+    return <img src={src} alt="" onError={() => setBroken(true)} className="h-9 w-9 shrink-0 rounded bg-[#fff] object-contain" />;
   }
   return (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded bg-white/[0.08] text-[9px] font-bold text-white/70">{code.slice(0, 5)}</span>
@@ -1037,7 +1037,7 @@ export function ResetPasswordPage({ code, nav }: { code: string; nav: Nav }) {
 function AuthLayout({ nav, children }: { nav: Nav; children: React.ReactNode }) {
   const brand = useBrand();
   return (
-    <div className="min-h-screen bg-black text-white lg:grid lg:grid-cols-[1fr_minmax(480px,0.9fr)]">
+    <div className="theme-dark min-h-screen bg-black text-white lg:grid lg:grid-cols-[1fr_minmax(480px,0.9fr)]">
       {/* Photo side: the grid at sunset, our own image and colour. */}
       <aside className="relative h-48 overflow-hidden sm:h-64 lg:sticky lg:top-0 lg:h-screen">
         <img src={pylonsPhoto} alt="" className="absolute inset-0 h-full w-full object-cover" />

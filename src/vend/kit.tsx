@@ -145,7 +145,7 @@ export function DiscoLogo({ disco }: { disco: Disco }) {
         alt=""
         loading="lazy"
         onError={() => setBroken(true)}
-        className="h-7 w-7 shrink-0 rounded-md bg-white object-contain"
+        className="h-7 w-7 shrink-0 rounded-md bg-[#fff] object-contain"
       />
     );
   }

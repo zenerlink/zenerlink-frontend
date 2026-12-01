@@ -14,7 +14,7 @@ export function LegalPage({ doc, nav }: { doc: LegalDoc; nav: Nav }) {
   useEffect(() => applyPageSeo(doc), [doc]);
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] text-white">
+    <div className="min-h-screen bg-zener-black text-white">
       <header className="border-b border-white/[0.07]">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5 sm:px-8">
           <a

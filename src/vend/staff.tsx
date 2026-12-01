@@ -103,7 +103,7 @@ function NoteAction({
     >
       <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder={placeholder} className={`${inputCls} h-10 text-sm`} />
       <div className="flex shrink-0 gap-2">
-        <button type="submit" disabled={busy || !note.trim()} className={danger ? `${smallBtn} bg-zener-danger text-white hover:brightness-110` : goldBtn}>
+        <button type="submit" disabled={busy || !note.trim()} className={danger ? `${smallBtn} bg-zener-danger text-[#fff] hover:brightness-110` : goldBtn}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : label}
         </button>
         <button type="button" onClick={() => setOpen(false)} className={plainBtn}>

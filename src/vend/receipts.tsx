@@ -219,7 +219,7 @@ export function ShareTokenDialog({ order, onClose }: { order: GuestOrder; onClos
         <p className="mt-5 rounded-lg bg-zener-danger/10 px-3.5 py-2.5 text-sm text-zener-danger">{error}</p>
       ) : (
         <>
-          <div className="mx-auto mt-5 grid aspect-square w-full max-w-[240px] place-items-center rounded-xl bg-white p-3">
+          <div className="mx-auto mt-5 grid aspect-square w-full max-w-[240px] place-items-center rounded-xl bg-[#fff] p-3">
             {qr ? <img src={qr} alt="One-time QR code for this token" className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
           </div>
           <p className="mt-4 text-center text-sm text-white/55">
@@ -280,7 +280,7 @@ export function TokenSharePage({ code }: { code: string }) {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#0b0b0b] px-5 py-10 text-white">
+    <div className="grid min-h-screen place-items-center bg-zener-black px-5 py-10 text-white">
       <div className="w-full max-w-sm">
         <a href={href('/')} className="text-[14px] font-black tracking-[0.34em]"><Wordmark name={brand.display_name} /></a>
         <div className="mt-8 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
@@ -452,7 +452,7 @@ export function StatementDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const input = 'h-11 w-full rounded-lg border border-white/[0.1] bg-black/30 px-3 text-sm text-white outline-none focus:border-zener-gold/60 [color-scheme:dark]';
+  const input = 'h-11 w-full rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 text-sm text-white outline-none focus:border-zener-gold/60';
   return (
     <Dialog title="Account statement" sub="Purchases and wallet activity" onClose={onClose}>
       <div className="mt-5 grid grid-cols-2 gap-2">

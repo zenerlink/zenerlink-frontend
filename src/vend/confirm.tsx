@@ -79,7 +79,7 @@ export function ConfirmHost() {
           <button
             type="button"
             onClick={() => done(true)}
-            className={`h-11 rounded-xl text-sm font-bold transition hover:brightness-110 ${p.danger ? 'bg-zener-danger text-white' : 'bg-zener-gold text-black'}`}
+            className={`h-11 rounded-xl text-sm font-bold transition hover:brightness-110 ${p.danger ? 'bg-zener-danger text-[#fff]' : 'bg-zener-gold text-black'}`}
           >
             {p.confirmLabel || 'Confirm'}
           </button>

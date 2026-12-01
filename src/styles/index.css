@@ -9,12 +9,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The app follows the phone's light/dark setting. Dark is the Zenerlink
+   palette; light is flat white for reading in sunlight. A .theme-dark element
+   (the photo-led landing and sign-in pages, the staff dashboard) stays dark
+   whatever the setting. Tailwind's `white` is --zl-white, the ink colour, so
+   text-white and white/[x] tints flip to dark ink on light. Per-tenant colours
+   come from src/lib/theme.ts. */
 :root {
   color-scheme: dark;
-  /* Zenerlink defaults; overridden per tenant by src/lib/theme.ts */
   --zener-gold: 200 130 58;
   --zener-secondary: 34 34 34;
   --zener-black: 5 5 5;
+  --zener-background: 5 5 5;
   --zener-surface: 17 17 17;
   --zener-panel: 23 17 10;
   --zener-border: 34 34 34;
@@ -22,6 +28,56 @@
   --zener-danger: 255 90 90;
   --zener-text: 255 255 255;
   --zener-muted: 140 140 140;
+  --zl-white: 255 255 255;
+  --zl-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --zl-page: radial-gradient(circle at top right, rgb(var(--zener-gold) / 0.13), transparent 30rem),
+    linear-gradient(135deg, rgb(var(--zener-black)) 0%, rgb(var(--zener-panel) / 0.4) 42%, rgb(var(--zener-black)) 100%);
+  --zl-wallet: linear-gradient(135deg, rgb(var(--zener-gold) / 0.22), rgb(var(--zener-gold) / 0.04) 60%);
+  --zl-scroll: #3a2a1b #0b0b0b;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --zener-gold: 176 104 30;
+    --zener-secondary: 240 240 240;
+    --zener-black: 255 255 255;
+    --zener-background: 255 255 255;
+    --zener-surface: 255 255 255;
+    --zener-panel: 250 246 240;
+    --zener-border: 229 229 229;
+    --zener-success: 21 128 61;
+    --zener-danger: 200 30 30;
+    --zener-text: 17 17 17;
+    --zener-muted: 100 100 100;
+    --zl-white: 17 17 17;
+    --zl-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --zl-page: rgb(var(--zener-black));
+    --zl-wallet: rgb(var(--zener-gold) / 0.07);
+    --zl-scroll: #cfcfcf transparent;
+  }
+}
+
+/* After the light block so a dark subtree wins on a light phone. */
+.theme-dark {
+  color-scheme: dark;
+  --zener-gold: 200 130 58;
+  --zener-secondary: 34 34 34;
+  --zener-black: 5 5 5;
+  --zener-background: 5 5 5;
+  --zener-surface: 17 17 17;
+  --zener-panel: 23 17 10;
+  --zener-border: 34 34 34;
+  --zener-success: 13 240 32;
+  --zener-danger: 255 90 90;
+  --zener-text: 255 255 255;
+  --zener-muted: 140 140 140;
+  --zl-white: 255 255 255;
+  --zl-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --zl-scroll: #3a2a1b #0b0b0b;
+}
+
+:root {
   background: rgb(var(--zener-black));
 }
 
@@ -29,10 +85,32 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top right, rgb(var(--zener-gold) / 0.13), transparent 30rem),
-    linear-gradient(135deg, rgb(var(--zener-black)) 0%, rgb(var(--zener-panel) / 0.4) 42%, rgb(var(--zener-black)) 100%);
+  background: var(--zl-page);
   color: rgb(var(--zener-text));
+}
+
+.zl-wallet {
+  background: var(--zl-wallet);
+}
+
+/* Faint grey copy is fine on black but washes out on white in the sun:
+   in light mode, muted text is darker than its class says. */
+@media (prefers-color-scheme: light) {
+  .text-white\/20:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.45); }
+  .text-white\/30:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.5); }
+  .text-white\/35:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.55); }
+  .text-white\/40:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.58); }
+  .text-white\/45:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.62); }
+  .text-white\/50:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.65); }
+  .text-white\/55:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.68); }
+  .text-white\/60:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.72); }
+  .text-white\/65:not(.theme-dark *),
+  .text-white\/70:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.78); }
+  .text-white\/75:not(.theme-dark *),
+  .text-white\/80:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.85); }
+  .placeholder\:text-white\/30:not(.theme-dark *)::placeholder,
+  .placeholder\:text-white\/35:not(.theme-dark *)::placeholder,
+  .placeholder\:text-white\/40:not(.theme-dark *)::placeholder { color: rgb(var(--zl-white) / 0.45); }
 }
 
 button,
@@ -57,7 +135,7 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a2a1b #0b0b0b;
+  scrollbar-color: var(--zl-scroll);
 }
 
 /* Static page content written at build time for search engines; React

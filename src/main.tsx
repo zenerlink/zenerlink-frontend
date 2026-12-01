@@ -18,6 +18,8 @@ const VEND_PATHS = [
 // address it was installed from.
 const installed = window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: window-controls-overlay)').matches;
 const vend = APP_MODE === 'vend' || installed || VEND_PATHS.some((p) => window.location.pathname.startsWith(p));
+// The staff dashboard was designed dark only.
+if (!vend) document.documentElement.classList.add('theme-dark');
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>{vend ? <VendRoot /> : <App />}</React.StrictMode>,

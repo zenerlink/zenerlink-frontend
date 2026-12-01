@@ -1534,7 +1534,7 @@ function RequestQrDialog({ request, onClose }: { request: PaymentRequest; onClos
             <X size={18} />
           </button>
         </div>
-        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-white p-3">
+        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-[#fff] p-3">
           {qr ? <img src={qr} alt="QR code to pay this request" className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
         </div>
         <p className="mt-4 text-center text-sm text-white/55">
@@ -2921,7 +2921,7 @@ function QrDialog({
             <X size={18} />
           </button>
         </div>
-        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-white p-3">
+        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-[#fff] p-3">
           {qr ? <img src={qr} alt={`${title}: ${subtitle}`} className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
         </div>
         <p className="mt-4 text-center text-sm text-white/55">{blurb}</p>
@@ -3118,7 +3118,7 @@ function WalletPage({ funded }: { funded: boolean }) {
 function MonthTile({ label, kobo, prevKobo, dir }: { label: string; kobo?: number; prevKobo?: number; dir: 'in' | 'out' }) {
   const change = kobo !== undefined && prevKobo ? Math.round(((kobo - prevKobo) / prevKobo) * 100) : null;
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-white/[0.06] bg-black/40 p-4">
+    <div className="flex items-center gap-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-4">
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${dir === 'in' ? 'bg-zener-gold/[0.12] text-zener-gold' : 'bg-white/[0.06] text-white/70'}`}>
         {dir === 'in' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
       </span>
@@ -3238,7 +3238,7 @@ function WalletEntries({ entries, nav }: { entries: WalletEntry[]; nav: Nav }) {
 function WalletCard({ name, kobo }: { name: string; kobo: number | null }) {
   const brand = useBrand();
   return (
-    <div className="relative min-h-[168px] w-full overflow-hidden sm:aspect-[1.6] sm:min-h-0 rounded-2xl border border-zener-gold/25 bg-[linear-gradient(135deg,rgb(var(--zener-gold)/0.22),rgb(var(--zener-gold)/0.04)_60%)] px-4 pb-5 pt-4 sm:px-5 sm:pb-8 sm:pt-5">
+    <div className="relative min-h-[168px] w-full overflow-hidden sm:aspect-[1.6] sm:min-h-0 rounded-2xl zl-wallet border border-zener-gold/25 px-4 pb-5 pt-4 sm:px-5 sm:pb-8 sm:pt-5">
       <span className="pointer-events-none absolute -bottom-8 -right-6 origin-bottom-right scale-75 text-zener-gold/[0.10] sm:scale-100">
         <ZMark size={170} />
       </span>
@@ -3520,11 +3520,11 @@ function ProfilePage() {
           >
             <Avatar user={user} className="h-16 w-16 text-lg" />
             <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 opacity-0 transition group-hover:opacity-100">
-              <Camera size={18} className="text-white" />
+              <Camera size={18} className="text-[#fff]" />
             </span>
             {photoBusy ? (
               <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55">
-                <Loader2 size={18} className="animate-spin text-white" />
+                <Loader2 size={18} className="animate-spin text-[#fff]" />
               </span>
             ) : null}
           </button>

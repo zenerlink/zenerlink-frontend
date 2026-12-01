@@ -13,6 +13,8 @@ export default {
         sans: ['Satoshi', 'Inter', 'ui-sans-serif', 'system-ui'],
       },
       colors: {
+        // The ink colour: white on dark, near-black on light (see index.css).
+        white: v('--zl-white'),
         zener: {
           gold: v('--zener-gold'),
           black: v('--zener-black'),
@@ -24,7 +26,7 @@ export default {
         },
       },
       boxShadow: {
-        gold: '0 0 0 1px rgb(var(--zener-gold) / 0.22), 0 20px 50px rgba(0,0,0,0.45)',
+        gold: '0 0 0 1px rgb(var(--zener-gold) / 0.22), var(--zl-shadow)',
       },
     },
   },

@@ -517,7 +517,7 @@ function GiftDialog({ gift, onClose }: { gift: UnitGift; onClose: () => void }) 
             <X size={18} />
           </button>
         </div>
-        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-white p-3">
+        <div className="mx-auto mt-5 grid aspect-square w-full max-w-[260px] place-items-center rounded-xl bg-[#fff] p-3">
           {qr ? <img src={qr} alt="QR code to claim this electricity" className="h-full w-full" /> : <Loader2 className="animate-spin text-black/40" />}
         </div>
         <p className="mt-4 text-center text-sm text-white/55">
