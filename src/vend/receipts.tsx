@@ -398,7 +398,10 @@ function statementHtml(st: Statement, brand: string) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(brand)} statement ${st.from} to ${st.to}</title><style>
 @page{size:A4;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
-body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;font-size:11.5px;margin:0;padding:14mm 14mm 12mm}
+body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;font-size:11.5px;margin:0;padding:0 14mm}
+/* The page has no margin (so the browser prints no header or footer); empty
+   rows that repeat on every page give each page its top and bottom space. */
+.page{width:100%;border-collapse:collapse}.page>thead>tr>td,.page>tfoot>tr>td,.page>tbody>tr>td{padding:0;border:0}.sp{height:13mm}
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:10px}
 .tile{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:#0b0b0b}
@@ -417,6 +420,7 @@ th{background:#f4f4f4;color:#555;font-size:10px;font-weight:700;text-transform:u
 td{padding:7px 6px;border-bottom:1px solid #eee}.n{text-align:right;white-space:nowrap}
 footer{margin-top:26px;padding-top:10px;border-top:1px solid #e5e5e5;color:#888;font-size:9.5px;display:flex;justify-content:space-between;gap:16px}
 </style></head><body>
+<table class="page"><thead><tr><td><div class="sp"></div></td></tr></thead><tfoot><tr><td><div class="sp"></div></td></tr></tfoot><tbody><tr><td>
 <div class="top"><div class="logo">${mark}<div class="word">${word}</div></div>
 <div class="doc"><h1>Account statement</h1><p class="muted">${esc(period)}</p></div></div>
 <div class="bar"></div>
@@ -428,6 +432,7 @@ footer{margin-top:26px;padding-top:10px;border-top:1px solid #e5e5e5;color:#888;
 <h2>Wallet</h2><p class="muted" style="margin:0 0 8px">Opening balance ${esc(naira(st.wallet_opening_kobo))} · Closing balance ${esc(naira(st.wallet_closing_kobo))}</p>
 ${wallet ? `<table><thead><tr><th>Date</th><th>Description</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Balance</th></tr></thead><tbody>${wallet}</tbody></table>` : '<p class="muted">No wallet activity in this period.</p>'}
 <footer><span>${esc(brand)} is a product of Zieon Energies Ltd (RC 9519634). Fees, where charged, are included in amounts.</span><span style="white-space:nowrap">support@zenerlink.com · zenerlink.com</span></footer>
+</td></tr></tbody></table>
 <script>window.onload=()=>setTimeout(()=>print(),150)</script></body></html>`;
 }
 
