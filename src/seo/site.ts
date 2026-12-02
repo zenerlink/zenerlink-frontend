@@ -8,6 +8,8 @@ export const COMPANY = 'Zieon Energies Ltd';
 export const COMPANY_RC = '9519634';
 export const SUPPORT_EMAIL = 'support@zenerlink.ng';
 export const SLOGAN = 'Every Bill. One Link.';
+export const X_HANDLE = 'zenerlinkng';
+export const X_URL = `https://x.com/${X_HANDLE}`;
 
 export type DiscoSeo = {
   code: string; // provider code used by the API

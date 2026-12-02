@@ -10,7 +10,7 @@ import { href } from './links';
 import { LegalLinks } from './Legal';
 import { brandedQrUrl } from './qr';
 import { discoLogo } from '../assets/discos';
-import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SLOGAN, applyPageSeo, discoPage } from '../seo/site';
+import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SLOGAN, X_HANDLE, X_URL, applyPageSeo, discoPage } from '../seo/site';
 import type { DiscoSeo } from '../seo/site';
 import type { Nav, Prefill } from './links';
 
@@ -590,6 +590,10 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
             ))}
             {brand.support_email ? <a href={`mailto:${brand.support_email}`} className="hover:text-white">{brand.support_email}</a> : null}
             <LegalLinks nav={nav} />
+            <a href={X_URL} target="_blank" rel="me noopener" className="flex items-center gap-1.5 hover:text-white" aria-label={`Zenerlink on X, @${X_HANDLE}`}>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.9 2h6.4l4.4 5.9L18.9 2zm-1.1 18.1h1.7L7.3 3.8H5.5l12.3 16.3z" /></svg>
+              @{X_HANDLE}
+            </a>
             <span className="flex items-center gap-1.5"><Lock size={12} /> Secured payments</span>
           </nav>
         </div>
