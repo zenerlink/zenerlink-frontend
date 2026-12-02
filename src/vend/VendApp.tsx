@@ -56,7 +56,7 @@ import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
-import { ApiError, IS_PRODUCTION, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler } from '../lib/api';
+import { ApiError, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler } from '../lib/api';
 import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
@@ -3375,7 +3375,7 @@ function FundByCheckout({ inputRef, funded, onFunded, fee }: { inputRef: React.R
     if (!ok) return setError('Enter an amount between ₦100 and ₦1,000,000.');
     setBusy(true);
     try {
-      // Come back to this wallet page (keeps ?mode=vend on staging).
+      // Come back to this wallet page.
       const r = await api.fundWallet(nairaToKobo(value), 'card', window.location.origin + href('/wallet?funded=1'));
       if (r.payment?.checkout_url && r.payment.status !== 'succeeded') {
         window.location.assign(r.payment.checkout_url);

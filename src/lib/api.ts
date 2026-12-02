@@ -6,14 +6,10 @@
 const params = new URLSearchParams(window.location.search);
 const host = window.location.hostname;
 
-// Production (zenerlink.com) is the buy-only product on the production API;
-// everything else is staging with the full dashboard. Env vars and
-// ?mode=vend (preview the buy-only site on staging) override.
-const PRODUCTION_HOSTS = ['zenerlink.com', 'www.zenerlink.com'];
+// Production hosts use the production API unless VITE_API_URL says otherwise;
+// every host runs the same buy app.
+const PRODUCTION_HOSTS = ['zenerlink.ng', 'www.zenerlink.ng', 'zenerlink.com', 'www.zenerlink.com'];
 export const IS_PRODUCTION = PRODUCTION_HOSTS.includes(host);
-export const APP_MODE: 'vend' | 'full' =
-  (import.meta.env.VITE_APP_MODE as 'vend' | 'full' | undefined) ??
-  (IS_PRODUCTION || params.get('mode') === 'vend' ? 'vend' : 'full');
 
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ||

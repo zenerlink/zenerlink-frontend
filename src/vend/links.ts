@@ -1,15 +1,5 @@
-import { IS_PRODUCTION } from '../lib/api';
-
-// Links inside the buy site. Staging previews it with ?mode=vend, so every
-// link keeps that flag (before any #hash).
-export const keepMode = () => (IS_PRODUCTION || import.meta.env.VITE_APP_MODE === 'vend' ? '' : 'mode=vend');
-
-export const href = (path: string) => {
-  const m = keepMode();
-  if (!m) return path;
-  const [base, hash] = path.split('#');
-  return `${base}${base.includes('?') ? '&' : '?'}${m}${hash !== undefined ? `#${hash}` : ''}`;
-};
+// Links inside the buy site.
+export const href = (path: string) => path;
 
 export type Nav = (path: string) => void;
 
