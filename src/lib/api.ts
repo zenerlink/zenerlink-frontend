@@ -6,8 +6,9 @@
 const params = new URLSearchParams(window.location.search);
 
 
-// The production API.
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'https://api.zenerlink.ng';
+// The production API. api.zenerlink.ng serves the same server; switch to it
+// once its DNS has reached every network (created 2 Dec 2026).
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'https://zieon-api.198.199.65.142.sslip.io';
 
 export const TENANT = params.get('tenant') ?? (import.meta.env.VITE_TENANT as string | undefined) ?? 'zenerlink';
 export const EMBEDDED = params.get('embed') === '1';
