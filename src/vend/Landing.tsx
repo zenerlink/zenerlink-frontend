@@ -14,7 +14,7 @@ import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, applyPageSeo, discoPage } from 
 import type { DiscoSeo } from '../seo/site';
 import type { Nav, Prefill } from './links';
 
-// The public site (zenerlink.com). Quiet and technical: black, white type,
+// The public site (zenerlink.ng). Quiet and technical: black, white type,
 // thin line drawings of the grid, gold only where electricity flows. Photo
 // slots (HERO_PHOTO, PANEL_PHOTOS) take real photography when we have it.
 
@@ -1073,7 +1073,7 @@ function AuthLayout({ nav, children }: { nav: Nav; children: React.ReactNode }) 
   );
 }
 
-// Opened from a zenerlink.com/@tag link while signed out: who they are about
+// Opened from a zenerlink.ng/@tag link while signed out: who they are about
 // to pay for. Signing in lands on Buy with the tag filled in.
 function TagIntro({ username }: { username: string }) {
   const [t, setT] = useState<PublicTag | null | undefined>(undefined);

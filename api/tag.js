@@ -1,4 +1,4 @@
-// zenerlink.com/@ada: the app page with link-preview tags for that customer,
+// zenerlink.ng/@ada: the app page with link-preview tags for that customer,
 // so a shared tag shows "Buy electricity for Ada O." on WhatsApp. The page
 // itself is the normal app, which reads the tag from the URL.
 import { readFileSync } from 'node:fs';

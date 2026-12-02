@@ -431,7 +431,7 @@ footer{margin-top:26px;padding-top:10px;border-top:1px solid #e5e5e5;color:#888;
 <h2>Electricity purchases</h2>${purchases ? `<table><thead><tr><th>Date</th><th>DisCo</th><th>Meter</th><th>Units</th><th>Token</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${purchases}</tbody></table>` : '<p class="muted">No purchases in this period.</p>'}
 <h2>Wallet</h2><p class="muted" style="margin:0 0 8px">Opening balance ${esc(naira(st.wallet_opening_kobo))} · Closing balance ${esc(naira(st.wallet_closing_kobo))}</p>
 ${wallet ? `<table><thead><tr><th>Date</th><th>Description</th><th class="n">Money in</th><th class="n">Money out</th><th class="n">Balance</th></tr></thead><tbody>${wallet}</tbody></table>` : '<p class="muted">No wallet activity in this period.</p>'}
-<footer><span>${esc(brand)} is a product of Zieon Energies Ltd (RC 9519634). Fees, where charged, are included in amounts.</span><span style="white-space:nowrap">support@zenerlink.com · zenerlink.com</span></footer>
+<footer><span>${esc(brand)} is a product of Zieon Energies Ltd (RC 9519634). Fees, where charged, are included in amounts.</span><span style="white-space:nowrap">support@zenerlink.ng · zenerlink.ng</span></footer>
 </td></tr></tbody></table>
 <script>window.onload=()=>setTimeout(()=>print(),150)</script></body></html>`;
 }

@@ -2,11 +2,11 @@
 // while navigating) and by scripts/prerender.ts (static HTML per page, the
 // sitemap and structured data), so both always agree.
 
-export const SITE_URL = 'https://www.zenerlink.com';
+export const SITE_URL = 'https://www.zenerlink.ng';
 export const SITE_NAME = 'Zenerlink';
 export const COMPANY = 'Zieon Energies Ltd';
 export const COMPANY_RC = '9519634';
-export const SUPPORT_EMAIL = 'support@zenerlink.com';
+export const SUPPORT_EMAIL = 'support@zenerlink.ng';
 
 export type DiscoSeo = {
   code: string; // provider code used by the API

@@ -5,7 +5,7 @@
       "has": [
         {
           "type": "host",
-          "value": "staging.zenerlink.com"
+          "value": "^staging\\.zenerlink\\.(com|ng)$"
         }
       ],
       "headers": [
@@ -54,5 +54,29 @@
     "api/tag.js": {
       "includeFiles": "dist/index.html"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(www\\.)?zenerlink\\.com$"
+        }
+      ],
+      "destination": "https://www.zenerlink.ng/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^staging\\.zenerlink\\.com$"
+        }
+      ],
+      "destination": "https://staging.zenerlink.ng/:path*",
+      "permanent": true
+    }
+  ]
 }

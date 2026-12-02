@@ -69,7 +69,7 @@ import { discoBySlug } from '../seo/site';
 import { buyLink, giftCode, href, readPrefill, requestCode, requestLink, tagCode, tagLink } from './links';
 import type { Nav, Prefill } from './links';
 
-// Buy-only product (production zenerlink.com), modelled on BuyPower: a quick
+// Buy-only product (production zenerlink.ng), modelled on BuyPower: a quick
 // sign-up, then an account with a wallet, a buy form, transactions, saved
 // meters and profile. Signed-out pages use the full-screen split layout.
 
@@ -3647,7 +3647,7 @@ function ProfilePage() {
   );
 }
 
-// The customer's tag as a link and QR code: zenerlink.com/@ada. Shared on
+// The customer's tag as a link and QR code: zenerlink.ng/@ada. Shared on
 // WhatsApp it previews as "Buy electricity for Ada O."; signing in lands on
 // Buy with the tag filled in.
 function TagLinkCard({ user }: { user: User }) {

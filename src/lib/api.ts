@@ -63,7 +63,7 @@ export type UsernameMeter = {
   meter_hint: string;
   verified?: boolean;
 };
-// What a zenerlink.com/@tag link shows before sign-in: no meter details.
+// What a zenerlink.ng/@tag link shows before sign-in: no meter details.
 export type PublicTag = { username: string; name: string; avatar?: string; provider_name: string; verified: boolean };
 export type VerifyChannels = { email: boolean; phone: boolean };
 export type VerifySent = { channel: 'email' | 'phone'; sent_to: string; expires_in: number };
