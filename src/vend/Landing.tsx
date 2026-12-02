@@ -10,7 +10,7 @@ import { href } from './links';
 import { LegalLinks } from './Legal';
 import { brandedQrUrl } from './qr';
 import { discoLogo } from '../assets/discos';
-import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, applyPageSeo, discoPage } from '../seo/site';
+import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SLOGAN, applyPageSeo, discoPage } from '../seo/site';
 import type { DiscoSeo } from '../seo/site';
 import type { Nav, Prefill } from './links';
 
@@ -380,7 +380,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
             <h1 className="max-w-3xl text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[60px] lg:text-[72px]">Buy {short} electricity, in&nbsp;seconds.</h1>
           ) : (
             <>
-              <p className="mb-4 text-[13px] font-semibold uppercase tracking-[0.2em] text-white/55">Zenerlink · Electricity for every DisCo in Nigeria</p>
+              <p className="mb-4 text-[13px] font-semibold uppercase tracking-[0.2em] text-white/55">Zenerlink · {SLOGAN}</p>
               <h1 className="max-w-2xl text-[46px] font-bold leading-[1.02] tracking-tight sm:text-[68px] lg:text-[80px]">
                 <span className="sr-only">Zenerlink: </span>Power, on&nbsp;demand.
               </h1>
@@ -581,6 +581,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-white/40 sm:px-8 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-[14px] font-black tracking-[0.34em] text-white/80"><BrandWord name={brand.display_name} /></p>
+            <p className="mt-2 text-[14px] font-semibold text-white/65">{SLOGAN}</p>
             <p className="mt-3">&copy; {brand.display_name}. A product of Zieon Energies Ltd, RC 9519634.</p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2">

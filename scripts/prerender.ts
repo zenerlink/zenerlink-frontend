@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  COMPANY, COMPANY_RC, DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SITE_NAME, SITE_URL, SUPPORT_EMAIL, discoPage,
+  COMPANY, COMPANY_RC, DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SITE_NAME, SITE_URL, SLOGAN, SUPPORT_EMAIL, discoPage,
 } from '../src/seo/site.ts';
 import type { DiscoSeo, PageSeo } from '../src/seo/site.ts';
 import { LEGAL_DOCS, LEGAL_UPDATED } from '../src/seo/legal.ts';
@@ -24,6 +24,7 @@ const organization = {
   name: SITE_NAME,
   alternateName: ['Zenerlink Nigeria', 'Zener Link', 'zenerlink.ng'],
   description: 'Zenerlink is a Nigerian app for buying prepaid electricity tokens online for every DisCo.',
+  slogan: SLOGAN,
   legalName: COMPANY,
   parentOrganization: { '@type': 'Organization', name: COMPANY, url: 'https://www.zieonenergies.com' },
   address: { '@type': 'PostalAddress', addressLocality: 'Abuja', addressRegion: 'FCT', addressCountry: 'NG' },
@@ -60,7 +61,7 @@ const discoLinks = () =>
   `<ul>${DISCOS.map((d) => `<li><a href="/electricity/${d.slug}">Buy ${esc(d.name)} electricity</a></li>`).join('')}</ul>`;
 const faqHtml = () => `<h2>Questions</h2>${FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
 const nav = `<nav><a href="/">${SITE_NAME}</a> <a href="/electricity">Buy electricity</a> <a href="/login">Sign in</a></nav>`;
-const footer = `<footer><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a></p></footer>`;
+const footer = `<footer><p>${SITE_NAME}: ${SLOGAN}</p><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a></p></footer>`;
 
 type Page = { seo: PageSeo; body: string; data: object[]; priority: string };
 
@@ -69,7 +70,7 @@ const pages: Page[] = [
     seo: HOME,
     priority: '1.0',
     data: [organization, website, faqPage],
-    body: `${nav}<main><h1>Power, on demand.</h1><p>Recharge any prepaid meter on any DisCo in Nigeria. Pay by card, transfer or USSD. Your token arrives in seconds.</p>
+    body: `${nav}<main><h1>Power, on demand.</h1><p>${SLOGAN}</p><p>Recharge any prepaid meter on any DisCo in Nigeria. Pay by card, transfer or USSD. Your token arrives in seconds.</p>
 <h2>How it works</h2><ol><li>Enter your meter: choose your DisCo and type the meter number. We check the name on the meter with the DisCo before you pay.</li><li>Pay by card, bank transfer or USSD, or from your wallet.</li><li>Load the 20-digit token on your meter keypad.</li></ol>
 <h2>Buy electricity for your DisCo</h2>${discoLinks()}${faqHtml()}</main>${footer}`,
   },

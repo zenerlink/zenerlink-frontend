@@ -7,6 +7,7 @@ export const SITE_NAME = 'Zenerlink';
 export const COMPANY = 'Zieon Energies Ltd';
 export const COMPANY_RC = '9519634';
 export const SUPPORT_EMAIL = 'support@zenerlink.ng';
+export const SLOGAN = 'Every Bill. One Link.';
 
 export type DiscoSeo = {
   code: string; // provider code used by the API
@@ -40,7 +41,7 @@ export const HOME: PageSeo = {
   path: '/',
   title: 'Zenerlink | Buy Electricity Online in Nigeria, Instant Prepaid Tokens',
   description:
-    'Zenerlink is a Nigerian app for buying prepaid electricity online. Recharge IKEDC, EKEDC, AEDC, IBEDC, PHED and every DisCo in seconds, save your meters and get your token instantly.',
+    'Zenerlink: Every Bill. One Link. Buy prepaid electricity online in Nigeria. Recharge IKEDC, EKEDC, AEDC, IBEDC, PHED and every DisCo in seconds and get your token instantly.',
 };
 
 export const ELECTRICITY: PageSeo = {
