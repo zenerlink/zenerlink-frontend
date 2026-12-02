@@ -57,6 +57,17 @@
   },
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(www\\.)?zenerlink\\.com$"
+        }
+      ],
+      "destination": "https://www.zenerlink.ng/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -65,6 +76,17 @@
         }
       ],
       "destination": "https://www.zenerlink.ng/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "^staging\\.zenerlink\\.com$"
+        }
+      ],
+      "destination": "https://staging.zenerlink.ng/",
       "permanent": true
     },
     {
