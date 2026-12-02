@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  COMPANY, COMPANY_RC, DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SITE_NAME, SITE_URL, SLOGAN, SUPPORT_EMAIL, X_URL, discoPage,
+  COMPANY, COMPANY_RC, DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, SITE_NAME, SITE_URL, SLOGAN, SUPPORT_EMAIL, X_URL, LINKEDIN_URL, discoPage,
 } from '../src/seo/site.ts';
 import type { DiscoSeo, PageSeo } from '../src/seo/site.ts';
 import { LEGAL_DOCS, LEGAL_UPDATED } from '../src/seo/legal.ts';
@@ -25,7 +25,7 @@ const organization = {
   alternateName: ['Zenerlink Nigeria', 'Zener Link', 'zenerlink.ng'],
   description: 'Zenerlink is a Nigerian app for buying prepaid electricity tokens online for every DisCo.',
   slogan: SLOGAN,
-  sameAs: [X_URL],
+  sameAs: [X_URL, LINKEDIN_URL],
   legalName: COMPANY,
   parentOrganization: { '@type': 'Organization', name: COMPANY, url: 'https://www.zieonenergies.com' },
   address: { '@type': 'PostalAddress', addressLocality: 'Abuja', addressRegion: 'FCT', addressCountry: 'NG' },
@@ -62,7 +62,7 @@ const discoLinks = () =>
   `<ul>${DISCOS.map((d) => `<li><a href="/electricity/${d.slug}">Buy ${esc(d.name)} electricity</a></li>`).join('')}</ul>`;
 const faqHtml = () => `<h2>Questions</h2>${FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
 const nav = `<nav><a href="/">${SITE_NAME}</a> <a href="/electricity">Buy electricity</a> <a href="/login">Sign in</a></nav>`;
-const footer = `<footer><p>${SITE_NAME}: ${SLOGAN}</p><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a> <a href="${X_URL}" rel="me">X (Twitter)</a></p></footer>`;
+const footer = `<footer><p>${SITE_NAME}: ${SLOGAN}</p><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a> <a href="${X_URL}" rel="me">X (Twitter)</a> <a href="${LINKEDIN_URL}" rel="me">LinkedIn</a></p></footer>`;
 
 type Page = { seo: PageSeo; body: string; data: object[]; priority: string };
 

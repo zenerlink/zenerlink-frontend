@@ -10,6 +10,7 @@ export const SUPPORT_EMAIL = 'support@zenerlink.ng';
 export const SLOGAN = 'Every Bill. One Link.';
 export const X_HANDLE = 'zenerlinkng';
 export const X_URL = `https://x.com/${X_HANDLE}`;
+export const LINKEDIN_URL = 'https://www.linkedin.com/company/zenerlinkng';
 
 export type DiscoSeo = {
   code: string; // provider code used by the API
