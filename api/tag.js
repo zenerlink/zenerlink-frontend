@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PRODUCTION_HOSTS = ['zenerlink.com', 'www.zenerlink.com'];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 let template;
@@ -25,7 +24,7 @@ async function lookup(api, username) {
 export default async function handler(req, res) {
   const host = String(req.headers.host ?? '');
   const username = String(req.query.u ?? '').toLowerCase();
-  const api = PRODUCTION_HOSTS.includes(host) ? 'https://api.zenerlink.com' : 'https://zieon-api.198.199.65.142.sslip.io';
+  const api = (process.env.VITE_API_URL || '').replace(/\/$/, '') || 'https://zieon-api.198.199.65.142.sslip.io';
   const t = /^[a-z0-9_]{3,20}$/.test(username) ? await lookup(api, username) : null;
 
   let html = page();

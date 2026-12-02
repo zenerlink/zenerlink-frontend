@@ -4,16 +4,10 @@
 // reload stays signed in. Embedded (partner SSO) sessions never persist.
 
 const params = new URLSearchParams(window.location.search);
-const host = window.location.hostname;
 
-// Production hosts use the production API unless VITE_API_URL says otherwise;
-// every host runs the same buy app.
-const PRODUCTION_HOSTS = ['zenerlink.ng', 'www.zenerlink.ng', 'zenerlink.com', 'www.zenerlink.com'];
-export const IS_PRODUCTION = PRODUCTION_HOSTS.includes(host);
 
-const API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ||
-  (IS_PRODUCTION ? 'https://api.zenerlink.com' : 'https://zieon-api.198.199.65.142.sslip.io');
+// The production API (api.zenerlink.ng is not set up on the server yet).
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'https://zieon-api.198.199.65.142.sslip.io';
 
 export const TENANT = params.get('tenant') ?? (import.meta.env.VITE_TENANT as string | undefined) ?? 'zenerlink';
 export const EMBEDDED = params.get('embed') === '1';
