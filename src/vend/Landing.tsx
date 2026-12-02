@@ -379,7 +379,12 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
           {focus ? (
             <h1 className="max-w-3xl text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[60px] lg:text-[72px]">Buy {short} electricity, in&nbsp;seconds.</h1>
           ) : (
-            <h1 className="max-w-2xl text-[46px] font-bold leading-[1.02] tracking-tight sm:text-[68px] lg:text-[80px]">Power, on&nbsp;demand.</h1>
+            <>
+              <p className="mb-4 text-[13px] font-semibold uppercase tracking-[0.2em] text-white/55">Zenerlink · Electricity for every DisCo in Nigeria</p>
+              <h1 className="max-w-2xl text-[46px] font-bold leading-[1.02] tracking-tight sm:text-[68px] lg:text-[80px]">
+                <span className="sr-only">Zenerlink: </span>Power, on&nbsp;demand.
+              </h1>
+            </>
           )}
           <p className="mt-6 max-w-md text-[17px] leading-7 text-white/65">
             {focus

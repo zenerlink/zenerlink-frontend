@@ -22,7 +22,11 @@ const organization = {
   '@type': 'Organization',
   '@id': url('/#organization'),
   name: SITE_NAME,
+  alternateName: ['Zenerlink Nigeria', 'Zener Link', 'zenerlink.ng'],
+  description: 'Zenerlink is a Nigerian app for buying prepaid electricity tokens online for every DisCo.',
   legalName: COMPANY,
+  parentOrganization: { '@type': 'Organization', name: COMPANY, url: 'https://www.zieonenergies.com' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Abuja', addressRegion: 'FCT', addressCountry: 'NG' },
   url: url('/'),
   logo: url('/icon-512.png'),
   email: SUPPORT_EMAIL,
@@ -30,7 +34,7 @@ const organization = {
   areaServed: { '@type': 'Country', name: 'Nigeria' },
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SUPPORT_EMAIL, areaServed: 'NG', availableLanguage: 'English' },
 };
-const website = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': url('/#website'), name: SITE_NAME, url: url('/'), publisher: { '@id': url('/#organization') } };
+const website = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': url('/#website'), name: SITE_NAME, alternateName: ['Zenerlink Nigeria', 'zenerlink.ng'], url: url('/'), publisher: { '@id': url('/#organization') } };
 const faqPage = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',

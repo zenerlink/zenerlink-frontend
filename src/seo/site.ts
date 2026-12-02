@@ -40,7 +40,7 @@ export const HOME: PageSeo = {
   path: '/',
   title: 'Zenerlink | Buy Electricity Online in Nigeria, Instant Prepaid Tokens',
   description:
-    'Buy prepaid electricity tokens for IKEDC, EKEDC, AEDC, IBEDC, PHED and every Nigerian DisCo in seconds. Pay by card, bank transfer or USSD, save your meters and get your token instantly.',
+    'Zenerlink is a Nigerian app for buying prepaid electricity online. Recharge IKEDC, EKEDC, AEDC, IBEDC, PHED and every DisCo in seconds, save your meters and get your token instantly.',
 };
 
 export const ELECTRICITY: PageSeo = {
@@ -66,6 +66,8 @@ export const discoPage = (d: DiscoSeo): PageSeo => {
 };
 
 export const FAQS: [string, string][] = [
+  ['What is Zenerlink?', 'Zenerlink is a Nigerian app for buying prepaid electricity online, made by Zieon Energies Ltd (RC 9519634) in Abuja. Recharge any meter on any DisCo, including Ikeja, Eko, Abuja, Ibadan and Port Harcourt, and get your token in seconds at zenerlink.ng.'],
+  ['Is Zenerlink the same as GenerLink?', 'No. Zenerlink, spelt with a Z, is a Nigerian electricity vending app at zenerlink.ng. GenerLink is an unrelated American generator transfer switch.'],
   ['Which meters can I recharge?', 'Any prepaid (and postpaid) meter on the DisCos listed on this page. Enter the meter number and we confirm the name on it with your DisCo before you pay.'],
   ['How fast is my token?', 'Usually seconds after payment. If your DisCo is slow the order shows as delayed and we keep trying. You are never charged twice, and failed purchases are refunded.'],
   ['How do I pay?', 'By card, bank transfer or USSD through a secure checkout, or from your Zenerlink wallet in one tap.'],
