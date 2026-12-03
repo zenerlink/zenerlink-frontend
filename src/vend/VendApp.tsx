@@ -4304,47 +4304,45 @@ function TransferDetails({ transfer, note, waiting = true }: { transfer: BankTra
   const amount = transfer.amount_kobo;
   const isPayRep = /payrep/i.test(transfer.bank_name);
   return (
-    <div className={`${card} space-y-3 p-6 text-sm`}>
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-black ring-1 ring-white/10">
-            <img src={brand.logo_url || logo} alt="" className="h-5 w-5 object-contain" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[11px] text-white/40">Pay to</span>
-            <span className="block truncate font-bold">{brand.display_name}</span>
-          </span>
+    <div className={`${card} space-y-5 p-5 text-sm sm:p-6`}>
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-black ring-1 ring-white/10">
+          <img src={brand.logo_url || logo} alt="" className="h-5 w-5 object-contain" />
         </span>
-        {isPayRep ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-white/45">
-            via <img src={payrepMark} alt="" className="h-5 w-5 rounded" /> <span className="font-semibold text-white/70">PayRep MFB</span>
-          </span>
-        ) : null}
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-white/45">Bank</span>
-        <span className="flex min-w-0 items-center gap-2 font-medium text-white/85">
-          {isPayRep ? <img src={payrepMark} alt="" className="h-5 w-5 shrink-0 rounded" /> : null}
-          <span className="truncate">{transfer.bank_name}</span>
+        <span className="min-w-0">
+          <span className="block text-[11px] text-white/40">Pay to</span>
+          <span className="block truncate font-bold">{brand.display_name}</span>
         </span>
       </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-white/45">Account no.</span>
-        <span className="flex items-center gap-2">
-          <span className="font-mono text-base font-bold tracking-wide">{groupAccount(transfer.account_number)}</span>
-          <CopyButton text={transfer.account_number} />
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3.5">
+        <span className="min-w-0">
+          <span className="block text-xs text-white/45">Account number</span>
+          <span className="mt-1 block whitespace-nowrap font-mono text-xl font-bold leading-tight tracking-wide">{groupAccount(transfer.account_number)}</span>
         </span>
+        <CopyButton text={transfer.account_number} />
       </div>
-      <SummaryRow label="Name" value={transfer.account_name} />
-      {amount ? (
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-white/45">Amount</span>
-          <span className="flex items-center gap-2">
-            <span className="text-base font-bold">{naira(amount)}</span>
-            <CopyButton text={String(amount / 100)} />
-          </span>
+      <dl className="space-y-4">
+        <div>
+          <dt className="text-xs text-white/45">Bank</dt>
+          <dd className="mt-1 flex items-center gap-2 font-medium text-white/85">
+            {isPayRep ? <img src={payrepMark} alt="" className="h-5 w-5 shrink-0 rounded" /> : null}
+            {transfer.bank_name}
+          </dd>
         </div>
-      ) : null}
+        <div>
+          <dt className="text-xs text-white/45">Account name</dt>
+          <dd className="mt-1 font-medium leading-snug text-white/85 [overflow-wrap:anywhere]">{transfer.account_name}</dd>
+        </div>
+        {amount ? (
+          <div className="flex items-end justify-between gap-3">
+            <span>
+              <dt className="text-xs text-white/45">Amount</dt>
+              <dd className="mt-1 text-base font-bold">{naira(amount)}</dd>
+            </span>
+            <CopyButton text={String(amount / 100)} />
+          </div>
+        ) : null}
+      </dl>
       {amount && transfer.rejected_kobo ? (
         <p className="rounded-lg bg-zener-danger/10 px-3.5 py-3 text-zener-danger">
           Your {naira(transfer.rejected_kobo)} transfer was sent back to your bank. Send exactly {naira(amount)} to this account.
@@ -4382,7 +4380,7 @@ function CopyButton({ text }: { text: string }) {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
       }}
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-xs font-semibold hover:border-white/25"
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-xs font-semibold hover:border-white/25"
     >
       {copied ? <Check size={13} className="text-zener-success" /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
     </button>
