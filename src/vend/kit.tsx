@@ -44,20 +44,7 @@ export function ErrorBox({ text }: { text: string }) {
 }
 
 
-// A details sheet: a titled card of "Label:  value" rows split by dashed lines.
-export function DetailCard({ title, action, id, footer, className = '', children }: { title: string; action?: React.ReactNode; id?: string; footer?: React.ReactNode; className?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className={`scroll-mt-24 self-start overflow-hidden rounded-2xl border border-white/[0.08] bg-zener-surface ${className}`}>
-      <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.025] px-5 py-3">
-        <h2 className="text-[15px] font-bold">{title}</h2>
-        {action}
-      </div>
-      <div className="divide-y divide-dashed divide-white/[0.09]">{children}</div>
-      {footer ? <div className="border-t border-white/[0.06] px-5 py-4">{footer}</div> : null}
-    </section>
-  );
-}
-
+// A "Label:  value" row, in a list split by dashed lines.
 export function DetailRow({ label, id, below, children }: { label: string; id?: string; below?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div id={id} className="scroll-mt-24 px-5 py-3.5">

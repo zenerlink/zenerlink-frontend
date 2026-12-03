@@ -40,7 +40,7 @@ import {
 import { brandedQr, brandedQrUrl } from './qr';
 import { ScanDialog } from './scan';
 import { ConfirmHost, askConfirm } from './confirm';
-import { DetailCard, DetailRow, DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, textBtn, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
+import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, textBtn, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
 import { MissingPaymentDialog, WithdrawCard } from './money';
 import { StaffPage, isStaff } from './staff';
 import { GiftPage, UnitsPage } from './units';
@@ -50,7 +50,7 @@ import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
 import { BulkBuyPage } from './bulk';
-import { VerifyRows, isVerified } from './verify';
+import { VerifyRows } from './verify';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -3462,47 +3462,52 @@ const shortName = (full: string) => {
   return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] ?? '';
 };
 
-// A faint grid with a few filled squares behind the profile photo.
-const GRID_CELLS = Array.from({ length: 40 * 5 }, (_, i) => [i % 40, Math.floor(i / 40)]).filter(([x, y]) => (x * 7 + y * 11) % 6 === 0);
+type ProfileTab = 'profile' | 'security' | 'meters';
 
-function GridBackdrop() {
+const PROFILE_TABS: [ProfileTab, string, typeof UserRound][] = [
+  ['profile', 'Profile', UserRound],
+  ['security', 'Security', ShieldCheck],
+  ['meters', 'Meters', Gauge],
+];
+
+// Which tab a link opens: /password and #identity are on Security.
+const initialTab = (path: string): ProfileTab => {
+  const h = window.location.hash.slice(1);
+  if (path.startsWith('/password') || h === 'security' || h === 'identity' || h === 'verification') return 'security';
+  if (h === 'meters') return 'meters';
+  return 'profile';
+};
+
+// A settings section: heading, one line of explanation, then its fields.
+function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <svg
-      aria-hidden
-      className="pointer-events-none absolute inset-0 h-full w-full text-white"
-      style={{ maskImage: 'linear-gradient(to bottom, black 45%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent)' }}
-    >
-      <defs>
-        <pattern id="profile-grid" width="48" height="48" patternUnits="userSpaceOnUse" x="50%">
-          <path d="M48 0H0V48" fill="none" stroke="currentColor" strokeOpacity="0.07" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#profile-grid)" />
-      <svg x="50%" overflow="visible">
-        {GRID_CELLS.map(([x, y]) => (
-          <rect key={`${x}-${y}`} x={(x - 20) * 48 + 1} y={y * 48 + 1} width="47" height="47" fill="currentColor" fillOpacity="0.03" />
-        ))}
-      </svg>
-    </svg>
+    <section className="space-y-5">
+      <div>
+        <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+        {sub ? <p className="mt-1 text-sm text-white/50">{sub}</p> : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
+const fieldInput = `${rowInput} h-11`;
+
 function ProfilePage() {
-  const { user, setUser, path, nav } = useAcct();
-  const [editing, setEditing] = useState<'' | 'personal' | 'tag'>('');
-  const [pwOpen, setPwOpen] = useState(path.startsWith('/password'));
-  // Old "Change password" links land on the profile, at the password form.
+  const { user, setUser, path } = useAcct();
+  const [tab, setTab] = useState<ProfileTab>(() => initialTab(path));
   useEffect(() => {
     if (path.startsWith('/password')) {
-      setPwOpen(true);
+      setTab('security');
       window.setTimeout(() => document.getElementById('password')?.scrollIntoView({ behavior: 'smooth' }), 60);
     }
     if (window.location.hash === '#identity') window.setTimeout(() => document.getElementById('identity')?.scrollIntoView({ behavior: 'smooth' }), 400);
   }, [path]);
-  const [name, setName] = useState(user.name);
-  const [phone, setPhone] = useState(user.phone);
-  const [username, setUsername] = useState(user.username ?? '');
-  const [usernameMeter, setUsernameMeter] = useState(user.username_meter_id ?? '');
+  const pick = (t: ProfileTab) => {
+    setTab(t);
+    window.history.replaceState(window.history.state, '', t === 'profile' ? window.location.pathname + window.location.search : `#${t}`);
+  };
+
   const [myMeters, setMyMeters] = useState<ApiMeter[] | null>(null);
   useEffect(() => {
     api
@@ -3510,57 +3515,96 @@ function ProfilePage() {
       .then((r) => setMyMeters(r.meters))
       .catch(() => setMyMeters([]));
   }, []);
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageTitle title="Account" sub="Your details for receipts and DisCo purchases." />
+      <div className="-mx-4 overflow-x-auto border-b border-white/[0.07] px-4 sm:mx-0 sm:px-0">
+        <div role="tablist" className="flex gap-1 pb-2.5">
+          {PROFILE_TABS.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => pick(id)}
+              className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition ${
+                tab === id ? 'bg-white/[0.07] text-white' : 'text-white/55 hover:bg-white/[0.03] hover:text-white'
+              }`}
+            >
+              <Icon size={15} /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="pt-8">
+        {tab === 'profile' ? <ProfileTabPanel user={user} setUser={setUser} meters={myMeters} /> : null}
+        {tab === 'security' ? <SecurityTab user={user} setUser={setUser} /> : null}
+        {tab === 'meters' ? <MetersTab meters={myMeters} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function ProfileTabPanel({ user, setUser, meters }: { user: User; setUser: (u: User) => void; meters: ApiMeter[] | null }) {
+  const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(user.phone);
+  const [username, setUsername] = useState(user.username ?? '');
+  const [usernameMeter, setUsernameMeter] = useState(user.username_meter_id ?? '');
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const photoRef = useRef<HTMLInputElement>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+
+  const dirty = name !== user.name || phone !== user.phone || username !== (user.username ?? '') || usernameMeter !== (user.username_meter_id ?? '');
+  useEffect(() => {
+    if (dirty) setDone(false);
+  }, [dirty]);
 
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setError('');
+    setPhotoError('');
     setPhotoBusy(true);
     let image: string;
     try {
       image = await squarePhoto(file);
     } catch {
       setPhotoBusy(false);
-      return setError('That picture could not be opened. Try a JPEG or PNG photo.');
+      return setPhotoError('That picture could not be opened. Try a JPEG or PNG photo.');
     }
     try {
       const r = await account.setAvatar(image);
       setUser({ ...user, avatar: r.avatar });
     } catch (err) {
-      setError(message(err));
+      setPhotoError(message(err));
     } finally {
       setPhotoBusy(false);
     }
   };
 
   const removePhoto = async () => {
-    setError('');
+    setPhotoError('');
     setPhotoBusy(true);
     try {
       await account.removeAvatar();
       setUser({ ...user, avatar: undefined });
     } catch (err) {
-      setError(message(err));
+      setPhotoError(message(err));
     } finally {
       setPhotoBusy(false);
     }
   };
 
-  const edit = (section: '' | 'personal' | 'tag') => {
-    // Opening or cancelling an edit starts from what is saved.
+  const reset = () => {
     setName(user.name);
     setPhone(user.phone);
     setUsername(user.username ?? '');
     setUsernameMeter(user.username_meter_id ?? '');
     setError('');
-    setDone(false);
-    setEditing(section);
   };
 
   const save = async (e: React.FormEvent) => {
@@ -3578,8 +3622,12 @@ function ProfilePage() {
         username: un,
         ...(un ? { username_meter_id: usernameMeter || '00000000-0000-0000-0000-000000000000' } : {}),
       });
-      setUser({ ...user, ...u });
-      setEditing('');
+      const next = { ...user, ...u };
+      setUser(next);
+      setName(next.name);
+      setPhone(next.phone);
+      setUsername(next.username ?? '');
+      setUsernameMeter(next.username_meter_id ?? '');
       setDone(true);
     } catch (err) {
       setError(message(err));
@@ -3588,192 +3636,192 @@ function ProfilePage() {
     }
   };
 
-  const verified = isVerified(user);
-  const tagMeter = myMeters?.find((m) => m.id === user.username_meter_id);
-  const meterName = (m: ApiMeter) => `${m.label || m.customer_name} · ${m.provider_code} · ending ${m.meter_number.slice(-4)}`;
-  const editBtn = (section: 'personal' | 'tag') =>
-    editing === section ? (
-      <button type="button" onClick={() => edit('')} className="text-xs font-bold text-white/50 hover:text-white">
-        Cancel
-      </button>
-    ) : (
-      <button type="button" onClick={() => edit(section)} disabled={editing !== ''} className={`${textBtn} flex items-center gap-1`}>
-        <Pencil size={12} /> Edit
-      </button>
-    );
-  const saveBar = (
-    <div className="space-y-3">
-      {error ? <ErrorBox text={error} /> : null}
-      <div className="flex items-center gap-3">
-        <button type="submit" disabled={saving} className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40">
-          {saving && <Loader2 size={15} className="animate-spin" />} Save changes
-        </button>
-        <button type="button" onClick={() => edit('')} className="h-10 px-2 text-sm font-semibold text-white/50 hover:text-white">
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
+  const tagPrefix = tagLink('').replace(/^https?:\/\//, '').replace(/[?&]mode=vend/, '');
 
   return (
-    <div className="max-w-5xl overflow-hidden rounded-2xl border border-white/[0.08]">
-      <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-5 py-3 text-sm">
-        <span className="text-white/45">My account</span>
-        <span className="text-white/25">/</span>
-        <span className="flex items-center gap-1.5 font-semibold">
-          <UserRound size={15} /> Profile
-        </span>
-      </div>
-
-      <div className="relative overflow-hidden px-5 pb-8 pt-8 text-center sm:pt-10">
-        <GridBackdrop />
-        <div className="relative">
+    <form onSubmit={(e) => void save(e)} className="space-y-12">
+      <Section title="Personal details" sub="Your name and phone appear on receipts and are sent to your DisCo with each purchase.">
+        <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => photoRef.current?.click()}
             disabled={photoBusy}
-            className="group relative mx-auto block rounded-full bg-zener-surface shadow-[0_8px_30px_rgb(0_0_0/0.12)] ring-4 ring-zener-surface"
+            className="group relative shrink-0 rounded-2xl"
             aria-label={user.avatar ? 'Change profile picture' : 'Add a profile picture'}
           >
-            <Avatar user={user} className="h-24 w-24 text-2xl sm:h-28 sm:w-28" />
-            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 opacity-0 transition group-hover:opacity-100">
-              <Camera size={20} className="text-[#fff]" />
+            <Avatar user={user} className="h-16 w-16 !rounded-2xl text-lg" />
+            <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/55 opacity-0 transition group-hover:opacity-100">
+              <Camera size={18} className="text-[#fff]" />
             </span>
             {photoBusy ? (
-              <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55">
-                <Loader2 size={20} className="animate-spin text-[#fff]" />
+              <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/55">
+                <Loader2 size={18} className="animate-spin text-[#fff]" />
               </span>
             ) : null}
           </button>
           <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" onChange={(e) => void pickPhoto(e)} />
-          <h1 className="mt-4 flex items-center justify-center gap-1.5 text-2xl font-black tracking-tight sm:text-[26px]">
-            <span className="truncate">{user.name || 'Your account'}</span>
-            {verified ? <BadgeCheck size={22} className="shrink-0 text-zener-success" aria-label="Verified" /> : null}
-          </h1>
-          <p className="mt-1 truncate text-sm text-white/50 sm:text-[15px]">{user.email}</p>
-          <div className="mt-3 flex justify-center gap-4 text-xs font-semibold">
-            <button type="button" onClick={() => photoRef.current?.click()} disabled={photoBusy} className="text-zener-gold hover:brightness-110 disabled:opacity-40">
-              {user.avatar ? 'Change photo' : 'Add photo'}
-            </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Profile photo</p>
+            <p className="mt-0.5 text-xs text-white/45">JPEG, PNG or HEIC. We crop it to a square.</p>
+            {photoError ? <p className="mt-1 text-xs text-zener-danger">{photoError}</p> : null}
+          </div>
+          <div className="flex shrink-0 gap-2">
             {user.avatar ? (
-              <button type="button" onClick={() => void removePhoto()} disabled={photoBusy} className="text-white/45 hover:text-white disabled:opacity-40">
+              <button type="button" onClick={() => void removePhoto()} disabled={photoBusy} className="h-9 rounded-lg px-3 text-xs font-bold text-white/55 hover:text-white disabled:opacity-40">
                 Remove
               </button>
             ) : null}
+            <button type="button" onClick={() => photoRef.current?.click()} disabled={photoBusy} className="h-9 rounded-lg border border-white/[0.1] px-3 text-xs font-bold hover:border-white/25 disabled:opacity-40">
+              {user.avatar ? 'Change' : 'Upload'}
+            </button>
           </div>
-          {error && !editing ? <p className="mx-auto mt-3 max-w-sm text-xs text-zener-danger">{error}</p> : null}
-          {done ? <p className="mt-3 text-xs font-semibold text-zener-success">Saved.</p> : null}
         </div>
-      </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Full name">
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={fieldInput} />
+          </Field>
+          <Field label="Phone number">
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+234…" className={fieldInput} />
+          </Field>
+        </div>
+        <Field label="Email" hint="Cannot be changed">
+          <div className="relative">
+            <input value={user.email} disabled className={`${fieldInput} cursor-not-allowed pr-24 text-white/55`} />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2">
+              {user.email_verified ? <Pill tone="success">Verified</Pill> : <Pill tone="muted">Not verified</Pill>}
+            </span>
+          </div>
+        </Field>
+      </Section>
 
-      <div className="grid gap-5 px-4 pb-6 sm:px-6 lg:grid-cols-2">
-        <form onSubmit={(e) => void save(e)} className="contents">
-          <DetailCard title="Personal details" action={editBtn('personal')} footer={editing === 'personal' ? saveBar : undefined}>
-            <DetailRow label="Full name">
-              {editing === 'personal' ? <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={rowInput} /> : user.name || <Muted>Not added</Muted>}
-            </DetailRow>
-            <DetailRow label="Phone number">
-              {editing === 'personal' ? (
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+234…" className={rowInput} />
-              ) : (
-                user.phone || <Muted>Not added</Muted>
-              )}
-            </DetailRow>
-            <DetailRow label="Email">
-              <span className="block">
-                {user.email.split('@')[0]}
-                <wbr />@{user.email.split('@').slice(1).join('@')}
-              </span>
-              {editing === 'personal' ? <span className="mt-0.5 block text-xs font-normal text-white/40">Cannot be changed</span> : null}
-            </DetailRow>
-            <DetailRow label="Account status">{verified ? <Pill tone="success">Verified</Pill> : <Pill tone="muted">Not verified</Pill>}</DetailRow>
-          </DetailCard>
-        </form>
+      <Section title="Zenerlink Tag" sub="Let family and friends buy electricity for you without knowing your meter number.">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Your tag" hint="Optional">
+            <div className="flex h-11 overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.03] transition focus-within:border-zener-gold/70 focus-within:ring-4 focus-within:ring-zener-gold/10">
+              <span className="flex shrink-0 items-center border-r border-white/[0.09] px-3 text-sm text-white/40">{tagPrefix}</span>
+              <input
+                value={username.replace(/^@/, '')}
+                onChange={(e) => setUsername(e.target.value.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20))}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="yourname"
+                aria-label="Zenerlink Tag"
+                className="min-w-0 flex-1 bg-transparent px-3 text-sm text-white outline-none placeholder:text-white/25"
+              />
+            </div>
+          </Field>
+          <Field label="Meter they pay for">
+            {meters?.length ? (
+              <select value={usernameMeter} onChange={(e) => setUsernameMeter(e.target.value)} disabled={!username} className={`${fieldInput} disabled:cursor-not-allowed disabled:opacity-50`}>
+                <option value="">Nobody can buy for me yet</option>
+                {meters.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label || m.customer_name} · {m.provider_code} · ending {m.meter_number.slice(-4)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="flex h-11 items-center text-sm text-white/40">{meters ? 'Buy for your meter once and it appears here.' : 'Loading your meters…'}</p>
+            )}
+          </Field>
+        </div>
+        <p className="text-xs text-white/45">
+          {username
+            ? `Buyers see “${shortName(name || user.name)}”, your DisCo and the last 4 digits. Never your full meter number or address.`
+            : 'Pick a tag and a meter, then share your link.'}
+        </p>
+        {user.username && user.username_meter_id ? (
+          <div className="rounded-xl border border-white/[0.08] p-4">
+            <TagShare user={user} />
+          </div>
+        ) : null}
+      </Section>
 
-        <form onSubmit={(e) => void save(e)} className="contents">
-          <DetailCard title="Zenerlink Tag" action={editBtn('tag')} footer={editing === 'tag' ? saveBar : user.username && user.username_meter_id ? <TagShare user={user} /> : undefined}>
-            <DetailRow label="Tag">
-              {editing === 'tag' ? (
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/40">@</span>
-                  <input
-                    value={username.replace(/^@/, '')}
-                    onChange={(e) => setUsername(e.target.value.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20))}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    placeholder="yourname"
-                    className={`${rowInput} pl-7`}
-                  />
-                </div>
-              ) : user.username ? (
-                `@${user.username}`
-              ) : (
-                <Muted>Not set</Muted>
-              )}
-            </DetailRow>
-            <DetailRow label="Pays for meter">
-              {editing === 'tag' ? (
-                myMeters?.length ? (
-                  <select value={usernameMeter} onChange={(e) => setUsernameMeter(e.target.value)} disabled={!username} className={`${rowInput} pr-2 disabled:opacity-50`} aria-label="Meter people pay for">
-                    <option value="">Nobody can buy for me yet</option>
-                    {myMeters.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {meterName(m)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Muted>Buy for your meter once and it appears here.</Muted>
-                )
-              ) : tagMeter ? (
-                <span className="block">{meterName(tagMeter)}</span>
-              ) : (
-                <Muted>{user.username ? 'No meter yet' : '—'}</Muted>
-              )}
-            </DetailRow>
-            <DetailRow label="Buyers see">
-              {(editing === 'tag' ? username : user.username) ? (
-                <span className="block">
-                  {shortName(user.name) || '—'}
-                  <span className="mt-0.5 block text-xs font-normal text-white/40">Your DisCo and last 4 digits. Never your full meter number or address.</span>
+      {dirty || error || saving || done ? (
+        <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:bottom-6">
+          <div className="flex items-center gap-3 rounded-xl border border-white/[0.1] bg-zener-surface px-4 py-3 shadow-[0_12px_40px_rgb(0_0_0/0.18)]">
+            <p className="min-w-0 flex-1 text-sm">
+              {error ? (
+                <span className="text-zener-danger">{error}</span>
+              ) : done && !dirty ? (
+                <span className="flex items-center gap-1.5 font-semibold text-zener-success">
+                  <Check size={15} /> Saved
                 </span>
               ) : (
-                <Muted>Let family and friends buy electricity for you with your tag.</Muted>
+                <span className="text-white/60"><span className="hidden sm:inline">You have u</span><span className="sm:hidden">U</span>nsaved changes</span>
               )}
-            </DetailRow>
-          </DetailCard>
-        </form>
-
-        <DetailCard id="verification" title="Security">
-          <VerifyRows user={user} onUser={setUser} />
-          <DetailRow
-            id="password"
-            label="Password"
-            below={pwOpen ? <PasswordForm onDone={() => setPwOpen(false)} /> : null}
-          >
-            <span className="flex items-center gap-3">
-              <span className="tracking-[0.2em] text-white/60">••••••••</span>
-              {!pwOpen ? (
-                <button type="button" onClick={() => setPwOpen(true)} className={textBtn}>
-                  Change
+            </p>
+            {dirty ? (
+              <>
+                <button type="button" onClick={reset} disabled={saving} className="h-9 rounded-lg border border-white/[0.1] px-3 text-sm font-semibold hover:border-white/25 disabled:opacity-40">
+                  Cancel
                 </button>
-              ) : null}
-            </span>
-          </DetailRow>
-        </DetailCard>
-
-        <LinkedMeters meters={myMeters} onManage={() => nav('/meters')} onBuy={(id) => nav(`/?meter_id=${id}`)} />
-
-        <div className="lg:col-span-2 empty:hidden">
-          <IdentityCard />
+                <button type="submit" disabled={saving} className="flex h-9 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40">
+                  {saving && <Loader2 size={15} className="animate-spin" />} Save changes
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setDone(false)} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg text-white/45 hover:text-white">
+                <X size={16} />
+              </button>
+            )}
+          </div>
         </div>
+      ) : null}
+    </form>
+  );
+}
+
+function SecurityTab({ user, setUser }: { user: User; setUser: (u: User) => void }) {
+  return (
+    <div className="space-y-12">
+      <Section title="Verification" sub="Confirm your email and phone to become a verified user. It helps us reach you about your purchases and keeps your account safe.">
+        <div id="verification" className="divide-y divide-dashed divide-white/[0.09] overflow-hidden rounded-xl border border-white/[0.08]">
+          <VerifyRows user={user} onUser={setUser} />
+        </div>
+      </Section>
+      <div id="password" className="scroll-mt-24">
+        <Section title="Password" sub="Use at least 8 characters. Changing it keeps you signed in on this device.">
+          <PasswordForm />
+        </Section>
+      </div>
+      <div className="empty:hidden">
+        <IdentityCard />
       </div>
     </div>
   );
 }
 
-function Muted({ children }: { children: React.ReactNode }) {
-  return <span className="font-normal text-white/40">{children}</span>;
+function MetersTab({ meters: all }: { meters: ApiMeter[] | null }) {
+  const { nav } = useAcct();
+  const meters = all?.filter((m) => m.provider_code !== 'ZIEON') ?? null;
+  return (
+    <Section title={meters?.length ? `Linked meters (${meters.length})` : 'Linked meters'} sub="Meters you have bought for are saved to your account.">
+      {meters === null ? (
+        <Spinner />
+      ) : meters.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-white/[0.1] px-5 py-8 text-center text-sm text-white/45">No meters yet. Buy for a meter and it is linked to your account.</p>
+      ) : (
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08]">
+          {meters.map((m) => (
+            <div key={m.id} className="flex items-center gap-3 px-4 py-3">
+              <DiscoLogo disco={{ provider_code: m.provider_code, logo_url: '' } as Disco} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-mono text-sm font-semibold">{m.meter_number}</span>
+                <span className="block truncate text-xs text-white/40">{m.label || m.customer_name} · {m.provider_name || m.provider_code} · {m.meter_type}</span>
+              </span>
+              <button type="button" onClick={() => nav(`/?meter_id=${m.id}`)} className="h-8 rounded-lg border border-white/[0.1] px-3 text-xs font-bold hover:border-zener-gold/50 hover:text-zener-gold">
+                Buy
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={() => nav('/meters')} className={textBtn}>
+        Manage meters
+      </button>
+    </Section>
+  );
 }
 
 // The customer's tag as a link and QR code: zenerlink.ng/@ada. Shared on
@@ -3829,41 +3877,7 @@ function TagShare({ user }: { user: User }) {
   );
 }
 
-// The meters on this account, on the profile page.
-function LinkedMeters({ meters: all, onManage, onBuy }: { meters: ApiMeter[] | null; onManage: () => void; onBuy: (id: string) => void }) {
-  const meters = all?.filter((m) => m.provider_code !== 'ZIEON') ?? null;
-  return (
-    <DetailCard
-      title={meters?.length ? `Linked meters (${meters.length})` : 'Linked meters'}
-      action={
-        <button type="button" onClick={onManage} className={textBtn}>
-          Manage
-        </button>
-      }
-    >
-      {meters === null ? (
-        <Spinner />
-      ) : meters.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-white/45">No meters yet. Buy for a meter and it is linked to your account.</p>
-      ) : (
-        meters.map((m) => (
-          <div key={m.id} className="flex items-center gap-3 px-5 py-3">
-            <DiscoLogo disco={{ provider_code: m.provider_code, logo_url: '' } as Disco} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-mono text-sm font-semibold">{m.meter_number}</span>
-              <span className="block truncate text-xs text-white/40">{m.label || m.customer_name} · {m.provider_name || m.provider_code} · {m.meter_type}</span>
-            </span>
-            <button type="button" onClick={() => onBuy(m.id)} className="h-8 rounded-lg border border-white/[0.1] px-3 text-xs font-bold hover:border-zener-gold/50 hover:text-zener-gold">
-              Buy
-            </button>
-          </div>
-        ))
-      )}
-    </DetailCard>
-  );
-}
-
-function PasswordForm({ onDone }: { onDone: () => void }) {
+function PasswordForm() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -3892,10 +3906,18 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-2.5">
-      <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" placeholder="Current password" aria-label="Current password" className={rowInput} />
-      <input value={next} onChange={(e) => setNext(e.target.value)} type="password" autoComplete="new-password" placeholder="New password (at least 8 characters)" aria-label="New password" className={rowInput} />
-      <input value={confirm} onChange={(e) => setConfirm(e.target.value)} type="password" autoComplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" className={rowInput} />
+    <form onSubmit={(e) => void submit(e)} className="space-y-5">
+      <Field label="Current password">
+        <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" className={fieldInput} />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="New password">
+          <input value={next} onChange={(e) => setNext(e.target.value)} type="password" autoComplete="new-password" className={fieldInput} />
+        </Field>
+        <Field label="Confirm new password">
+          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} type="password" autoComplete="new-password" className={fieldInput} />
+        </Field>
+      </div>
       {error ? <ErrorBox text={error} /> : null}
       <div className="flex items-center gap-3">
         <button
@@ -3904,9 +3926,6 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
           className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
         >
           {busy && <Loader2 size={15} className="animate-spin" />} Update password
-        </button>
-        <button type="button" onClick={onDone} className="h-10 px-2 text-sm font-semibold text-white/50 hover:text-white">
-          {done ? 'Close' : 'Cancel'}
         </button>
         {done ? <span className="text-sm text-zener-success">Password changed.</span> : null}
       </div>
