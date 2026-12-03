@@ -584,6 +584,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
             <p className="text-[14px] font-black tracking-[0.34em] text-white/80"><BrandWord name={brand.display_name} /></p>
             <p className="mt-2 text-[14px] font-semibold text-white/65">{SLOGAN}</p>
             <p className="mt-3">&copy; {brand.display_name}. A product of Zieon Energies Ltd, RC 9519634.</p>
+            {brand.display_name.toUpperCase() === 'ZENERLINK' ? <p className="mt-1">Zenerlink&trade; is a trademark of Zieon Energies Ltd.</p> : null}
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2">
             {SECTIONS.map(([to, label]) => (

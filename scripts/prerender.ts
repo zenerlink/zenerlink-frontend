@@ -62,7 +62,7 @@ const discoLinks = () =>
   `<ul>${DISCOS.map((d) => `<li><a href="/electricity/${d.slug}">Buy ${esc(d.name)} electricity</a></li>`).join('')}</ul>`;
 const faqHtml = () => `<h2>Questions</h2>${FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
 const nav = `<nav><a href="/">${SITE_NAME}</a> <a href="/electricity">Buy electricity</a> <a href="/login">Sign in</a></nav>`;
-const footer = `<footer><p>${SITE_NAME}: ${SLOGAN}</p><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a> <a href="${X_URL}" rel="me">X (Twitter)</a> <a href="${LINKEDIN_URL}" rel="me">LinkedIn</a></p></footer>`;
+const footer = `<footer><p>${SITE_NAME}: ${SLOGAN}</p><p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. A product of ${COMPANY}, RC ${COMPANY_RC}. Support: ${SUPPORT_EMAIL}</p><p>${SITE_NAME}&trade; is a trademark of ${COMPANY}.</p><p><a href="/terms">Terms of Service</a> <a href="/privacy">Privacy Policy</a> <a href="/refunds">Refund Policy</a> <a href="${X_URL}" rel="me">X (Twitter)</a> <a href="${LINKEDIN_URL}" rel="me">LinkedIn</a></p></footer>`;
 
 type Page = { seo: PageSeo; body: string; data: object[]; priority: string };
 
