@@ -58,7 +58,7 @@ import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
-import { ApiError, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler } from '../lib/api';
+import { ApiError, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
 import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
@@ -679,6 +679,90 @@ function saveMeter(n: string) {
   }
 }
 
+// Lagos time, whatever the phone's clock says.
+const partOfDay = () => {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Lagos' }).format(new Date()));
+  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+};
+
+const DAY = 86_400_000;
+const ago = (iso: string) => {
+  const d = (s: Date) => new Date(s.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })).getTime();
+  const days = Math.round((d(new Date()) - d(new Date(iso))) / DAY);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? `${days} days ago` : `on ${new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}`;
+};
+
+// Still on its way: paid (or being paid by transfer) but no final answer yet.
+const IN_FLIGHT = ['paid', 'queued', 'vending', 'processing', 'needs_review'];
+
+type GreetLine = { text: string; action?: { label: string; to: string } };
+
+// "Good evening, Shekwolo." and one line that matters right now: a token on
+// its way, electricity someone bought for you, saved units, or your last
+// top-up with Buy again.
+function Greeting({ user }: { user: User }) {
+  const { nav } = useAcct();
+  const [line, setLine] = useState<GreetLine | null>(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([
+      account.orders(5).catch(() => ({ orders: [] as GuestOrder[] })),
+      api.notifications().catch(() => ({ notifications: [] as Notification[], unread: 0 })),
+      units.get().catch(() => null),
+    ]).then(([o, n, u]) => {
+      if (!live) return;
+      const now = Date.now();
+      const waiting = o.orders.find((x) => IN_FLIGHT.includes(x.status) && now - Date.parse(x.created_at) < DAY);
+      if (waiting) {
+        return setLine({ text: `Your ${naira(waiting.amount_kobo - (waiting.fee_kobo ?? 0))} token is still on its way. We'll tell you when it lands.`, action: { label: 'View', to: `/order/${waiting.id}` } });
+      }
+      const gift = n.notifications.find((x) => x.title.startsWith('Electricity from ') && now - Date.parse(x.created_at) < 3 * DAY);
+      const g = gift?.message.match(/^(.+?) bought you (.+?) of electricity/);
+      if (gift && g) return setLine({ text: `${g[1]} bought you ${g[2]} of electricity ${ago(gift.created_at)}.` });
+      if (u && u.balance_kobo > 0) return setLine({ text: `You have ${naira(u.balance_kobo)} of saved units.`, action: { label: 'Load to a meter', to: '/units' } });
+      const last = o.orders.find((x) => x.status === 'vended' || x.status === 'delivered');
+      if (last) {
+        const value = Math.round((last.amount_kobo - (last.fee_kobo ?? 0)) / 100);
+        const q = new URLSearchParams({ disco: last.provider_code, meter: last.meter_number, type: last.meter_type });
+        if (value > 0) q.set('amount', String(value));
+        return setLine({
+          text: `Your last top-up was ${formatCurrency(value)} for ${last.provider_code} meter ending ${last.meter_number.slice(-4)}, ${ago(last.vended_at || last.created_at)}.`,
+          action: { label: 'Buy again', to: `/buy?${q.toString()}` },
+        });
+      }
+      setLine({ text: 'What are we powering today?' });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const name = firstName(user);
+  return (
+    <div className="mb-6 flex items-center gap-3">
+      <Avatar user={user} className="h-11 w-11 shrink-0 sm:hidden" />
+      <div className="min-w-0">
+        <h1 className="text-2xl font-black tracking-tight sm:text-[28px]">
+          Good {partOfDay()}
+          {name ? `, ${name}` : ''}.
+        </h1>
+        <p className="mt-1 min-h-[20px] text-sm text-white/50">
+          {line ? (
+            <>
+              {line.text}
+              {line.action ? (
+                <button type="button" onClick={() => nav(line.action!.to)} className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-zener-gold hover:brightness-110">
+                  {line.action.label} <ChevronRight size={14} />
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function BuyPage({
   meterId,
   prefill,
@@ -998,7 +1082,7 @@ function BuyPage({
 
   return (
     <>
-      <PageTitle title={firstName(user) ? `Hi ${firstName(user)}` : 'Buy electricity'} />
+      <Greeting user={user} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className={`${card} min-w-0 space-y-6 p-5 sm:p-7`}>
           {addingMeter ? (
