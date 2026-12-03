@@ -52,6 +52,7 @@ import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
 import { BulkBuyPage } from './bulk';
 import { VerifyRows } from './verify';
+import { buddyUrl } from './buddy';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -285,21 +286,10 @@ function SiteFooter({ className = '', onHelp }: { className?: string; onHelp?: (
   );
 }
 
-const initials = (u: User) =>
-  (u.name || u.email)
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
-
-// The profile picture, or the initials when there is none.
+// The profile picture, or the user's Zen Buddy when there is none. Seeded by
+// the tag when there is one, so buyers on @tag see the same buddy.
 function Avatar({ user, className }: { user: User; className: string }) {
-  return user.avatar ? (
-    <img src={user.avatar} alt="" className={`${className} rounded-full object-cover`} />
-  ) : (
-    <span className={`${className} grid place-items-center rounded-full bg-zener-gold/15 font-bold text-zener-gold`}>{initials(user)}</span>
-  );
+  return <img src={user.avatar || buddyUrl(user.username || user.id)} alt="" className={`${className} rounded-full object-cover`} />;
 }
 
 // Crops the chosen photo to a centred square and shrinks it to 256px, so the
@@ -1122,11 +1112,7 @@ function BuyPage({
             {scanning ? <ScanDialog onResult={onScan} onClose={() => setScanning(false)} /> : null}
             {recipient ? (
               <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
-                {recipient.avatar ? (
-                  <img src={recipient.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zener-gold/15 text-sm font-bold text-zener-gold">{recipient.name.slice(0, 1)}</span>
-                )}
+                <img src={recipient.avatar || buddyUrl(recipient.username)} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                 <span className="min-w-0 text-sm">
                   <span className="block font-semibold text-white">
                     {recipient.name} <span className="font-normal text-white/40">@{recipient.username}</span>

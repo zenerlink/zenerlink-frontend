@@ -9,6 +9,7 @@ import pylonsPhoto from '../assets/photos/pylons-sunset.jpg';
 import { href } from './links';
 import { LegalLinks } from './Legal';
 import { brandedQrUrl } from './qr';
+import { buddyUrl } from './buddy';
 import { discoLogo } from '../assets/discos';
 import { DISCOS, ELECTRICITY, FAQS, HOME, LOGIN, LINKEDIN_URL, SLOGAN, X_HANDLE, X_URL, applyPageSeo, discoPage } from '../seo/site';
 import type { DiscoSeo } from '../seo/site';
@@ -1100,11 +1101,7 @@ function TagIntro({ username }: { username: string }) {
   }
   return (
     <div className="mt-6 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-      {t.avatar ? (
-        <img src={t.avatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-      ) : (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zener-gold/15 font-bold text-zener-gold">{t.name.slice(0, 1)}</span>
-      )}
+      <img src={t.avatar || buddyUrl(t.username)} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
       <span className="min-w-0 text-[13px]">
         <span className="block text-white/50">Buy electricity for</span>
         <span className="flex items-center gap-1.5 font-semibold text-white">
