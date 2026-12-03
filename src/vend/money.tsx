@@ -210,7 +210,7 @@ export function WithdrawCard({ walletKobo, onDone }: { walletKobo: number | null
         </div>
         {needsId ? (
           <a
-            href="/profile#identity"
+            href="/settings#identity"
             className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110"
           >
             Verify identity

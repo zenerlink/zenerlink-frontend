@@ -31,6 +31,7 @@ import {
   RotateCcw,
   ScanLine,
   Search,
+  Settings,
   Trash2,
   Tv,
   UserRound,
@@ -209,7 +210,7 @@ export default function VendRoot() {
       <MetersPage />
     ) : p.startsWith('/wallet') ? (
       <WalletPage funded={url.searchParams.has('funded')} />
-    ) : p.startsWith('/profile') || p.startsWith('/password') ? (
+    ) : p.startsWith('/settings') || p.startsWith('/profile') || p.startsWith('/password') ? (
       <ProfilePage />
 
     ) : p.startsWith('/help') || p.startsWith('/contact') ? (
@@ -331,7 +332,7 @@ const NAV: [string, string, (p: { size?: number }) => React.ReactNode][] = [
   ['/meters', 'My meters', Gauge],
   ['/wallet', 'Wallet', Wallet],
   ['/units', 'Saved units', BatteryCharging],
-  ['/profile', 'Profile', UserRound],
+  ['/settings', 'Settings', Settings],
   ['/help', 'Help & contact', LifeBuoy],
 ];
 
@@ -361,7 +362,11 @@ function ZMark({ size = 17 }: { size?: number }) {
 }
 
 const isActive = (path: string, to: string) =>
-  to === '/' ? path === '/' || path.startsWith('/buy') || path.startsWith('/order/') : path.startsWith(to);
+  to === '/'
+    ? path === '/' || path.startsWith('/buy') || path.startsWith('/order/')
+    : to === '/settings'
+      ? path.startsWith('/settings') || path.startsWith('/profile') || path.startsWith('/password')
+      : path.startsWith(to);
 
 function Shell({ children }: { children: React.ReactNode }) {
   const brand = useBrand();
@@ -423,7 +428,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                     <p className="truncate text-sm font-semibold">{user.name || 'Your account'}</p>
                     <p className="truncate text-xs text-white/45">{user.email}</p>
                   </div>
-                  <a {...link('/profile')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Profile</a>
+                  <a {...link('/settings')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Settings</a>
                   <a {...link('/units')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Saved units</a>
                   <a {...link('/airtime')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Airtime & data</a>
                   <a {...link('/tv')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Cable TV</a>
@@ -641,7 +646,7 @@ const MOBILE_NAV: [string, string, (p: { size?: number }) => React.ReactNode][] 
   ['/transactions', 'History', Receipt],
   ['/meters', 'Meters', Gauge],
   ['/wallet', 'Wallet', Wallet],
-  ['/profile', 'Account', UserRound],
+  ['/settings', 'Settings', Settings],
 ];
 
 
@@ -3518,7 +3523,7 @@ function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle title="Account" sub="Your details for receipts and DisCo purchases." />
+      <PageTitle title="Settings" sub="Your details, security and meters." />
       <div className="-mx-4 overflow-x-auto border-b border-white/[0.07] px-4 sm:mx-0 sm:px-0">
         <div role="tablist" className="flex gap-1 pb-2.5">
           {PROFILE_TABS.map(([id, label, Icon]) => (
