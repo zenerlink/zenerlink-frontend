@@ -14,12 +14,12 @@ import {
   Eye,
   EyeOff,
   Gauge,
-  KeyRound,
   LifeBuoy,
   Loader2,
   Lock,
   LogOut,
   Mail,
+  Pencil,
   Plus,
   Printer,
   QrCode,
@@ -40,7 +40,7 @@ import {
 import { brandedQr, brandedQrUrl } from './qr';
 import { ScanDialog } from './scan';
 import { ConfirmHost, askConfirm } from './confirm';
-import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
+import { DetailCard, DetailRow, DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, textBtn, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
 import { MissingPaymentDialog, WithdrawCard } from './money';
 import { StaffPage, isStaff } from './staff';
 import { GiftPage, UnitsPage } from './units';
@@ -50,7 +50,7 @@ import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
 import { BulkBuyPage } from './bulk';
-import { VerificationCard, VerifiedBadge } from './verify';
+import { VerifyRows, isVerified } from './verify';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
@@ -3462,23 +3462,53 @@ const shortName = (full: string) => {
   return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] ?? '';
 };
 
+// A faint grid with a few filled squares behind the profile photo.
+const GRID_CELLS = Array.from({ length: 40 * 5 }, (_, i) => [i % 40, Math.floor(i / 40)]).filter(([x, y]) => (x * 7 + y * 11) % 6 === 0);
+
+function GridBackdrop() {
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full text-white"
+      style={{ maskImage: 'linear-gradient(to bottom, black 45%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent)' }}
+    >
+      <defs>
+        <pattern id="profile-grid" width="48" height="48" patternUnits="userSpaceOnUse" x="50%">
+          <path d="M48 0H0V48" fill="none" stroke="currentColor" strokeOpacity="0.07" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#profile-grid)" />
+      <svg x="50%" overflow="visible">
+        {GRID_CELLS.map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={(x - 20) * 48 + 1} y={y * 48 + 1} width="47" height="47" fill="currentColor" fillOpacity="0.03" />
+        ))}
+      </svg>
+    </svg>
+  );
+}
+
 function ProfilePage() {
-  const { user, setUser, path } = useAcct();
+  const { user, setUser, path, nav } = useAcct();
+  const [editing, setEditing] = useState<'' | 'personal' | 'tag'>('');
+  const [pwOpen, setPwOpen] = useState(path.startsWith('/password'));
   // Old "Change password" links land on the profile, at the password form.
   useEffect(() => {
-    if (path.startsWith('/password')) window.setTimeout(() => document.getElementById('password')?.scrollIntoView({ behavior: 'smooth' }), 60);
+    if (path.startsWith('/password')) {
+      setPwOpen(true);
+      window.setTimeout(() => document.getElementById('password')?.scrollIntoView({ behavior: 'smooth' }), 60);
+    }
     if (window.location.hash === '#identity') window.setTimeout(() => document.getElementById('identity')?.scrollIntoView({ behavior: 'smooth' }), 400);
   }, [path]);
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone);
   const [username, setUsername] = useState(user.username ?? '');
   const [usernameMeter, setUsernameMeter] = useState(user.username_meter_id ?? '');
-  const [myMeters, setMyMeters] = useState<ApiMeter[]>([]);
+  const [myMeters, setMyMeters] = useState<ApiMeter[] | null>(null);
   useEffect(() => {
     api
       .meters()
       .then((r) => setMyMeters(r.meters))
-      .catch(() => undefined);
+      .catch(() => setMyMeters([]));
   }, []);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
@@ -3522,6 +3552,17 @@ function ProfilePage() {
     }
   };
 
+  const edit = (section: '' | 'personal' | 'tag') => {
+    // Opening or cancelling an edit starts from what is saved.
+    setName(user.name);
+    setPhone(user.phone);
+    setUsername(user.username ?? '');
+    setUsernameMeter(user.username_meter_id ?? '');
+    setError('');
+    setDone(false);
+    setEditing(section);
+  };
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -3538,6 +3579,7 @@ function ProfilePage() {
         ...(un ? { username_meter_id: usernameMeter || '00000000-0000-0000-0000-000000000000' } : {}),
       });
       setUser({ ...user, ...u });
+      setEditing('');
       setDone(true);
     } catch (err) {
       setError(message(err));
@@ -3546,111 +3588,198 @@ function ProfilePage() {
     }
   };
 
+  const verified = isVerified(user);
+  const tagMeter = myMeters?.find((m) => m.id === user.username_meter_id);
+  const meterName = (m: ApiMeter) => `${m.label || m.customer_name} · ${m.provider_code} · ending ${m.meter_number.slice(-4)}`;
+  const editBtn = (section: 'personal' | 'tag') =>
+    editing === section ? (
+      <button type="button" onClick={() => edit('')} className="text-xs font-bold text-white/50 hover:text-white">
+        Cancel
+      </button>
+    ) : (
+      <button type="button" onClick={() => edit(section)} disabled={editing !== ''} className={`${textBtn} flex items-center gap-1`}>
+        <Pencil size={12} /> Edit
+      </button>
+    );
+  const saveBar = (
+    <div className="space-y-3">
+      {error ? <ErrorBox text={error} /> : null}
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={saving} className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40">
+          {saving && <Loader2 size={15} className="animate-spin" />} Save changes
+        </button>
+        <button type="button" onClick={() => edit('')} className="h-10 px-2 text-sm font-semibold text-white/50 hover:text-white">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <>
-      <PageTitle title="Profile" sub="Your details for receipts and DisCo purchases." action={<VerifiedBadge user={user} className="mb-1 px-3 py-1 text-xs" />} />
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <form onSubmit={(e) => void save(e)} className={`${card} space-y-5 p-6`}>
-        <div className="flex items-center gap-4 pb-2">
+    <div className="max-w-5xl overflow-hidden rounded-2xl border border-white/[0.08]">
+      <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-5 py-3 text-sm">
+        <span className="text-white/45">My account</span>
+        <span className="text-white/25">/</span>
+        <span className="flex items-center gap-1.5 font-semibold">
+          <UserRound size={15} /> Profile
+        </span>
+      </div>
+
+      <div className="relative overflow-hidden px-5 pb-8 pt-8 text-center sm:pt-10">
+        <GridBackdrop />
+        <div className="relative">
           <button
             type="button"
             onClick={() => photoRef.current?.click()}
             disabled={photoBusy}
-            className="group relative shrink-0 rounded-full"
+            className="group relative mx-auto block rounded-full bg-zener-surface shadow-[0_8px_30px_rgb(0_0_0/0.12)] ring-4 ring-zener-surface"
             aria-label={user.avatar ? 'Change profile picture' : 'Add a profile picture'}
           >
-            <Avatar user={user} className="h-16 w-16 text-lg" />
+            <Avatar user={user} className="h-24 w-24 text-2xl sm:h-28 sm:w-28" />
             <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 opacity-0 transition group-hover:opacity-100">
-              <Camera size={18} className="text-[#fff]" />
+              <Camera size={20} className="text-[#fff]" />
             </span>
             {photoBusy ? (
               <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55">
-                <Loader2 size={18} className="animate-spin text-[#fff]" />
+                <Loader2 size={20} className="animate-spin text-[#fff]" />
               </span>
             ) : null}
           </button>
           <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="hidden" onChange={(e) => void pickPhoto(e)} />
-          <div className="min-w-0">
-            <p className="truncate font-bold">{user.name || 'Your account'}</p>
-            <p className="truncate text-sm text-white/45">{user.email}</p>
-            <div className="mt-1 flex gap-3 text-xs font-semibold">
-              <button type="button" onClick={() => photoRef.current?.click()} disabled={photoBusy} className="text-zener-gold hover:brightness-110 disabled:opacity-40">
-                {user.avatar ? 'Change photo' : 'Add photo'}
+          <h1 className="mt-4 flex items-center justify-center gap-1.5 text-2xl font-black tracking-tight sm:text-[26px]">
+            <span className="truncate">{user.name || 'Your account'}</span>
+            {verified ? <BadgeCheck size={22} className="shrink-0 text-zener-success" aria-label="Verified" /> : null}
+          </h1>
+          <p className="mt-1 truncate text-sm text-white/50 sm:text-[15px]">{user.email}</p>
+          <div className="mt-3 flex justify-center gap-4 text-xs font-semibold">
+            <button type="button" onClick={() => photoRef.current?.click()} disabled={photoBusy} className="text-zener-gold hover:brightness-110 disabled:opacity-40">
+              {user.avatar ? 'Change photo' : 'Add photo'}
+            </button>
+            {user.avatar ? (
+              <button type="button" onClick={() => void removePhoto()} disabled={photoBusy} className="text-white/45 hover:text-white disabled:opacity-40">
+                Remove
               </button>
-              {user.avatar ? (
-                <button type="button" onClick={() => void removePhoto()} disabled={photoBusy} className="text-white/45 hover:text-white disabled:opacity-40">
-                  Remove
+            ) : null}
+          </div>
+          {error && !editing ? <p className="mx-auto mt-3 max-w-sm text-xs text-zener-danger">{error}</p> : null}
+          {done ? <p className="mt-3 text-xs font-semibold text-zener-success">Saved.</p> : null}
+        </div>
+      </div>
+
+      <div className="grid gap-5 px-4 pb-6 sm:px-6 lg:grid-cols-2">
+        <form onSubmit={(e) => void save(e)} className="contents">
+          <DetailCard title="Personal details" action={editBtn('personal')} footer={editing === 'personal' ? saveBar : undefined}>
+            <DetailRow label="Full name">
+              {editing === 'personal' ? <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={rowInput} /> : user.name || <Muted>Not added</Muted>}
+            </DetailRow>
+            <DetailRow label="Phone number">
+              {editing === 'personal' ? (
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+234…" className={rowInput} />
+              ) : (
+                user.phone || <Muted>Not added</Muted>
+              )}
+            </DetailRow>
+            <DetailRow label="Email">
+              <span className="block">
+                {user.email.split('@')[0]}
+                <wbr />@{user.email.split('@').slice(1).join('@')}
+              </span>
+              {editing === 'personal' ? <span className="mt-0.5 block text-xs font-normal text-white/40">Cannot be changed</span> : null}
+            </DetailRow>
+            <DetailRow label="Account status">{verified ? <Pill tone="success">Verified</Pill> : <Pill tone="muted">Not verified</Pill>}</DetailRow>
+          </DetailCard>
+        </form>
+
+        <form onSubmit={(e) => void save(e)} className="contents">
+          <DetailCard title="Zenerlink Tag" action={editBtn('tag')} footer={editing === 'tag' ? saveBar : user.username && user.username_meter_id ? <TagShare user={user} /> : undefined}>
+            <DetailRow label="Tag">
+              {editing === 'tag' ? (
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/40">@</span>
+                  <input
+                    value={username.replace(/^@/, '')}
+                    onChange={(e) => setUsername(e.target.value.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20))}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="yourname"
+                    className={`${rowInput} pl-7`}
+                  />
+                </div>
+              ) : user.username ? (
+                `@${user.username}`
+              ) : (
+                <Muted>Not set</Muted>
+              )}
+            </DetailRow>
+            <DetailRow label="Pays for meter">
+              {editing === 'tag' ? (
+                myMeters?.length ? (
+                  <select value={usernameMeter} onChange={(e) => setUsernameMeter(e.target.value)} disabled={!username} className={`${rowInput} pr-2 disabled:opacity-50`} aria-label="Meter people pay for">
+                    <option value="">Nobody can buy for me yet</option>
+                    {myMeters.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {meterName(m)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Muted>Buy for your meter once and it appears here.</Muted>
+                )
+              ) : tagMeter ? (
+                <span className="block">{meterName(tagMeter)}</span>
+              ) : (
+                <Muted>{user.username ? 'No meter yet' : '—'}</Muted>
+              )}
+            </DetailRow>
+            <DetailRow label="Buyers see">
+              {(editing === 'tag' ? username : user.username) ? (
+                <span className="block">
+                  {shortName(user.name) || '—'}
+                  <span className="mt-0.5 block text-xs font-normal text-white/40">Your DisCo and last 4 digits. Never your full meter number or address.</span>
+                </span>
+              ) : (
+                <Muted>Let family and friends buy electricity for you with your tag.</Muted>
+              )}
+            </DetailRow>
+          </DetailCard>
+        </form>
+
+        <DetailCard id="verification" title="Security">
+          <VerifyRows user={user} onUser={setUser} />
+          <DetailRow
+            id="password"
+            label="Password"
+            below={pwOpen ? <PasswordForm onDone={() => setPwOpen(false)} /> : null}
+          >
+            <span className="flex items-center gap-3">
+              <span className="tracking-[0.2em] text-white/60">••••••••</span>
+              {!pwOpen ? (
+                <button type="button" onClick={() => setPwOpen(true)} className={textBtn}>
+                  Change
                 </button>
               ) : null}
-            </div>
-          </div>
+            </span>
+          </DetailRow>
+        </DetailCard>
+
+        <LinkedMeters meters={myMeters} onManage={() => nav('/meters')} onBuy={(id) => nav(`/?meter_id=${id}`)} />
+
+        <div className="lg:col-span-2 empty:hidden">
+          <IdentityCard />
         </div>
-        <Field label="Full name">
-          <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputCls} />
-        </Field>
-        <Field label="Phone number">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" className={inputCls} />
-        </Field>
-        <Field label="Zenerlink Tag" hint="Optional">
-          <div className="relative">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40">@</span>
-            <input
-              value={username.replace(/^@/, '')}
-              onChange={(e) => setUsername(e.target.value.replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 20))}
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="yourname"
-              className={`${inputCls} pl-8`}
-            />
-          </div>
-          {username ? (
-            <div className="mt-3">
-              <label htmlFor="un-meter" className="mb-1.5 block text-xs font-medium text-white/55">
-                Meter people pay for when they buy for @{username}
-              </label>
-              {myMeters.length ? (
-                <select id="un-meter" value={usernameMeter} onChange={(e) => setUsernameMeter(e.target.value)} className={inputCls}>
-                  <option value="">Nobody can buy for me yet</option>
-                  {myMeters.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label || m.customer_name} · {m.provider_code} · ending {m.meter_number.slice(-4)}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <p className="text-xs text-white/40">Buy electricity for your meter once and it will appear here.</p>
-              )}
-              <p className="mt-1.5 text-xs text-white/35">They see “{shortName(name || user.name)}”, your DisCo and the last 4 digits. Never your full meter number or address.</p>
-            </div>
-          ) : (
-            <p className="mt-1.5 text-xs text-white/35">Let family and friends buy electricity for you with your tag.</p>
-          )}
-        </Field>
-        <Field label="Email" hint="Cannot be changed">
-          <input value={user.email} disabled className={`${inputCls} cursor-not-allowed text-white/45`} />
-        </Field>
-        {error ? <ErrorBox text={error} /> : null}
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={saving} className="flex h-11 items-center gap-2 rounded-xl bg-zener-gold px-5 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40">
-            {saving && <Loader2 size={16} className="animate-spin" />} Save changes
-          </button>
-          {done ? <span className="text-sm text-zener-success">Saved.</span> : null}
-        </div>
-      </form>
-      {user.username && user.username_meter_id ? <TagLinkCard user={user} /> : null}
-      <VerificationCard user={user} onUser={setUser} />
-      <IdentityCard />
-      <LinkedMeters />
-      <PasswordForm />
       </div>
-    </>
+    </div>
   );
+}
+
+function Muted({ children }: { children: React.ReactNode }) {
+  return <span className="font-normal text-white/40">{children}</span>;
 }
 
 // The customer's tag as a link and QR code: zenerlink.ng/@ada. Shared on
 // WhatsApp it previews as "Buy electricity for Ada O."; signing in lands on
 // Buy with the tag filled in.
-function TagLinkCard({ user }: { user: User }) {
+function TagShare({ user }: { user: User }) {
   const brand = useBrand();
   const [qr, setQr] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -3663,29 +3792,25 @@ function TagLinkCard({ user }: { user: User }) {
     window.setTimeout(() => setCopied(false), 1800);
   };
   return (
-    <section className={`${card} self-start p-6`}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold">Your tag link</h2>
-        <VerifiedBadge user={user} />
-      </div>
-      <p className="mt-1 text-sm text-white/45">Anyone with this link can buy electricity for you. They never see your meter number.</p>
-      <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] py-1.5 pl-4 pr-1.5">
+    <div>
+      <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] py-1 pl-3 pr-1">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{link.replace(/^https?:\/\//, '').replace(/[?&]mode=vend/, '')}</span>
-        <button type="button" onClick={copy} className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 text-xs font-bold hover:bg-white/[0.12]">
-          {copied ? <Check size={14} className="text-zener-success" /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+        <button type="button" onClick={copy} className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-white/[0.07] px-2.5 text-xs font-bold hover:bg-white/[0.12]">
+          {copied ? <Check size={13} className="text-zener-success" /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
+      <p className="mt-2 text-xs text-white/40">Anyone with this link can buy electricity for you.</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`}
           target="_blank"
           rel="noreferrer"
-          className="flex h-11 items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110"
+          className="flex h-10 items-center justify-center gap-2 rounded-lg bg-zener-gold text-sm font-bold text-black hover:brightness-110"
         >
-          <Share2 size={16} /> WhatsApp
+          <Share2 size={15} /> WhatsApp
         </a>
-        <button type="button" onClick={() => setQr(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-white/[0.07] text-sm font-bold hover:bg-white/[0.12]">
-          <QrCode size={16} /> QR code
+        <button type="button" onClick={() => setQr(true)} className="flex h-10 items-center justify-center gap-2 rounded-lg bg-white/[0.07] text-sm font-bold hover:bg-white/[0.12]">
+          <QrCode size={15} /> QR code
         </button>
       </div>
       {qr ? (
@@ -3700,51 +3825,45 @@ function TagLinkCard({ user }: { user: User }) {
           onClose={() => setQr(false)}
         />
       ) : null}
-    </section>
+    </div>
   );
 }
 
 // The meters on this account, on the profile page.
-function LinkedMeters() {
-  const { nav } = useAcct();
-  const [meters, setMeters] = useState<ApiMeter[] | null>(null);
-  useEffect(() => {
-    api
-      .meters()
-      .then((r) => setMeters(r.meters.filter((m) => m.provider_code !== 'ZIEON')))
-      .catch(() => setMeters([]));
-  }, []);
+function LinkedMeters({ meters: all, onManage, onBuy }: { meters: ApiMeter[] | null; onManage: () => void; onBuy: (id: string) => void }) {
+  const meters = all?.filter((m) => m.provider_code !== 'ZIEON') ?? null;
   return (
-    <section className={`${card} self-start p-6`}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold">Linked meters{meters?.length ? <span className="ml-2 text-sm font-semibold text-white/40">{meters.length}</span> : null}</h2>
-        <button type="button" onClick={() => nav('/meters')} className="text-xs font-semibold text-white/45 hover:text-white">Manage</button>
-      </div>
+    <DetailCard
+      title={meters?.length ? `Linked meters (${meters.length})` : 'Linked meters'}
+      action={
+        <button type="button" onClick={onManage} className={textBtn}>
+          Manage
+        </button>
+      }
+    >
       {meters === null ? (
         <Spinner />
       ) : meters.length === 0 ? (
-        <p className="mt-4 text-sm text-white/45">No meters yet. Buy for a meter and it is linked to your account.</p>
+        <p className="px-5 py-4 text-sm text-white/45">No meters yet. Buy for a meter and it is linked to your account.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-white/[0.06]">
-          {meters.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-3">
-              <DiscoLogo disco={{ provider_code: m.provider_code, logo_url: '' } as Disco} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-mono text-sm font-semibold">{m.meter_number}</span>
-                <span className="block truncate text-xs text-white/40">{m.label || m.customer_name} · {m.provider_name || m.provider_code} · {m.meter_type}</span>
-              </span>
-              <button type="button" onClick={() => nav(`/?meter_id=${m.id}`)} className="h-8 rounded-lg border border-white/[0.1] px-3 text-xs font-bold hover:border-zener-gold/50 hover:text-zener-gold">
-                Buy
-              </button>
-            </li>
-          ))}
-        </ul>
+        meters.map((m) => (
+          <div key={m.id} className="flex items-center gap-3 px-5 py-3">
+            <DiscoLogo disco={{ provider_code: m.provider_code, logo_url: '' } as Disco} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-mono text-sm font-semibold">{m.meter_number}</span>
+              <span className="block truncate text-xs text-white/40">{m.label || m.customer_name} · {m.provider_name || m.provider_code} · {m.meter_type}</span>
+            </span>
+            <button type="button" onClick={() => onBuy(m.id)} className="h-8 rounded-lg border border-white/[0.1] px-3 text-xs font-bold hover:border-zener-gold/50 hover:text-zener-gold">
+              Buy
+            </button>
+          </div>
+        ))
       )}
-    </section>
+    </DetailCard>
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ onDone }: { onDone: () => void }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -3773,37 +3892,27 @@ function PasswordForm() {
   };
 
   return (
-    <form id="password" onSubmit={(e) => void submit(e)} className={`${card} scroll-mt-24 space-y-5 p-6`}>
-        <div className="flex items-center gap-2.5">
-          <KeyRound size={18} className="text-zener-gold" />
-          <h2 className="text-base font-bold">Change password</h2>
-        </div>
-        <Field label="Current password">
-          <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" className={inputCls} />
-        </Field>
-        <Field label="New password" hint="At least 8 characters">
-          <input value={next} onChange={(e) => setNext(e.target.value)} type="password" autoComplete="new-password" className={inputCls} />
-        </Field>
-        <Field label="Confirm new password">
-          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} type="password" autoComplete="new-password" className={inputCls} />
-        </Field>
-        {error ? <ErrorBox text={error} /> : null}
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={busy || !current || !next || !confirm}
-            className="flex h-11 items-center gap-2 rounded-xl bg-zener-gold px-5 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
-          >
-            {busy && <Loader2 size={16} className="animate-spin" />} Update password
-          </button>
-          {done ? <span className="text-sm text-zener-success">Password changed.</span> : null}
-        </div>
-      </form>
+    <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-2.5">
+      <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" placeholder="Current password" aria-label="Current password" className={rowInput} />
+      <input value={next} onChange={(e) => setNext(e.target.value)} type="password" autoComplete="new-password" placeholder="New password (at least 8 characters)" aria-label="New password" className={rowInput} />
+      <input value={confirm} onChange={(e) => setConfirm(e.target.value)} type="password" autoComplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" className={rowInput} />
+      {error ? <ErrorBox text={error} /> : null}
+      <div className="flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={busy || !current || !next || !confirm}
+          className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+        >
+          {busy && <Loader2 size={15} className="animate-spin" />} Update password
+        </button>
+        <button type="button" onClick={onDone} className="h-10 px-2 text-sm font-semibold text-white/50 hover:text-white">
+          {done ? 'Close' : 'Cancel'}
+        </button>
+        {done ? <span className="text-sm text-zener-success">Password changed.</span> : null}
+      </div>
+    </form>
   );
 }
-
-
-
 
 function Empty({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
   return (

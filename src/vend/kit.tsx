@@ -44,6 +44,49 @@ export function ErrorBox({ text }: { text: string }) {
 }
 
 
+// A details sheet: a titled card of "Label:  value" rows split by dashed lines.
+export function DetailCard({ title, action, id, footer, className = '', children }: { title: string; action?: React.ReactNode; id?: string; footer?: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className={`scroll-mt-24 self-start overflow-hidden rounded-2xl border border-white/[0.08] bg-zener-surface ${className}`}>
+      <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.025] px-5 py-3">
+        <h2 className="text-[15px] font-bold">{title}</h2>
+        {action}
+      </div>
+      <div className="divide-y divide-dashed divide-white/[0.09]">{children}</div>
+      {footer ? <div className="border-t border-white/[0.06] px-5 py-4">{footer}</div> : null}
+    </section>
+  );
+}
+
+export function DetailRow({ label, id, below, children }: { label: string; id?: string; below?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div id={id} className="scroll-mt-24 px-5 py-3.5">
+      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[7.5rem_minmax(0,1fr)] xl:grid-cols-[9rem_minmax(0,1fr)]">
+        <span className="text-white/50">{label}:</span>
+        <div className="min-w-0 font-medium break-words">{children}</div>
+      </div>
+      {below}
+    </div>
+  );
+}
+
+const pillTones = {
+  success: 'border-zener-success/30 bg-zener-success/10 text-zener-success',
+  gold: 'border-zener-gold/30 bg-zener-gold/10 text-zener-gold',
+  muted: 'border-white/[0.12] bg-white/[0.04] text-white/55',
+};
+
+export function Pill({ tone, children }: { tone: keyof typeof pillTones; children: React.ReactNode }) {
+  return <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-medium ${pillTones[tone]}`}>{children}</span>;
+}
+
+// A small link-style button in a card header or row ("Edit", "Change").
+export const textBtn = 'text-xs font-bold text-zener-gold hover:brightness-110 disabled:opacity-40';
+
+// Inputs inside a details row: shorter than the form inputs.
+export const rowInput =
+  'h-10 w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 text-sm font-normal text-white outline-none transition placeholder:text-white/25 focus:border-zener-gold/70 focus:ring-4 focus:ring-zener-gold/10';
+
 export function PageTitle({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">

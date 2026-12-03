@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Check, Loader2, Mail, Phone, ShieldCheck } from 'lucide-react';
+import { BadgeCheck, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { User, VerifyChannels } from '../lib/api';
-import { card, inputCls, message } from './kit';
+import { DetailRow, Pill, message, rowInput, textBtn } from './kit';
 
 // A verified user has confirmed both their email and their phone with a code
 // sent there. Identity (BVN/NIN) is separate: it raises the account's limits.
@@ -18,7 +18,9 @@ export function VerifiedBadge({ user, className = '' }: { user: User; className?
   );
 }
 
-export function VerificationCard({ user, onUser }: { user: User; onUser: (u: User) => void }) {
+// The email and phone rows of the profile's Security card: confirmed, or a
+// "Send code" button that opens the code entry under the row.
+export function VerifyRows({ user, onUser }: { user: User; onUser: (u: User) => void }) {
   const [channels, setChannels] = useState<VerifyChannels | null>(null);
   useEffect(() => {
     api
@@ -26,65 +28,31 @@ export function VerificationCard({ user, onUser }: { user: User; onUser: (u: Use
       .then((r) => setChannels(r.verify_channels ?? { email: false, phone: false }))
       .catch(() => setChannels({ email: false, phone: false }));
   }, []);
-  const verified = isVerified(user);
-  const steps = [user.email_verified, user.phone_verified].filter(Boolean).length;
-
   return (
-    <section id="verification" className={`${card} p-6`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <ShieldCheck size={18} className={verified ? 'text-zener-success' : 'text-zener-gold'} /> Verification
-          </h2>
-          <p className="mt-1 text-sm text-white/45">
-            {verified
-              ? 'You are a verified user. Your email and phone are confirmed.'
-              : 'Confirm your email and phone to become a verified user. It helps us reach you about your purchases and keeps your account safe.'}
-          </p>
-        </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${verified ? 'bg-zener-success/12 text-zener-success' : 'bg-white/[0.06] text-white/60'}`}>
-          {verified ? 'Verified' : `${steps} of 2 done`}
-        </span>
-      </div>
-      <div className="mt-5 divide-y divide-white/[0.06] rounded-xl border border-white/[0.07]">
-        <VerifyRow
-          channel="email"
-          icon={<Mail size={16} />}
-          label="Email"
-          value={user.email}
-          verified={!!user.email_verified}
-          available={channels?.email}
-          onUser={onUser}
-        />
-        <VerifyRow
-          channel="phone"
-          icon={<Phone size={16} />}
-          label="Phone"
-          value={user.phone}
-          verified={!!user.phone_verified}
-          available={channels?.phone}
-          missing={!user.phone ? 'Add your phone number above first.' : undefined}
-          onUser={onUser}
-        />
-      </div>
-    </section>
+    <>
+      <VerifyRow channel="email" label="Email verification" verified={!!user.email_verified} available={channels?.email} onUser={onUser} />
+      <VerifyRow
+        channel="phone"
+        label="Phone verification"
+        verified={!!user.phone_verified}
+        available={channels?.phone}
+        missing={!user.phone ? 'Add your phone number first' : undefined}
+        onUser={onUser}
+      />
+    </>
   );
 }
 
 function VerifyRow({
   channel,
-  icon,
   label,
-  value,
   verified,
   available,
   missing,
   onUser,
 }: {
   channel: 'email' | 'phone';
-  icon: React.ReactNode;
   label: string;
-  value: string;
   verified: boolean;
   available: boolean | undefined;
   missing?: string;
@@ -129,42 +97,24 @@ function VerifyRow({
     }
   };
 
-  let action: React.ReactNode = null;
-  if (verified) {
-    action = (
-      <span className="flex items-center gap-1 text-xs font-bold text-zener-success">
-        <Check size={14} /> Verified
+  let value: React.ReactNode;
+  if (verified) value = <Pill tone="success">Verified</Pill>;
+  else if (missing) value = <span className="text-xs font-normal text-white/40">{missing}</span>;
+  else if (available === false) value = <Pill tone="muted">Coming soon</Pill>;
+  else
+    value = (
+      <span className="flex flex-wrap items-center gap-3">
+        <Pill tone="muted">Not verified</Pill>
+        {!sentTo ? (
+          <button type="button" disabled={busy !== '' || available === undefined} onClick={() => void send()} className={`${textBtn} flex items-center gap-1`}>
+            {busy === 'send' ? <Loader2 size={12} className="animate-spin" /> : null} Send code
+          </button>
+        ) : null}
       </span>
     );
-  } else if (missing) {
-    action = <span className="text-right text-xs text-white/40">{missing}</span>;
-  } else if (available === false) {
-    action = <span className="text-right text-xs text-white/40">Coming soon</span>;
-  } else if (!sentTo) {
-    action = (
-      <button
-        type="button"
-        disabled={busy !== '' || available === undefined}
-        onClick={() => void send()}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-zener-gold px-3 text-xs font-bold text-black hover:brightness-110 disabled:opacity-50"
-      >
-        {busy === 'send' ? <Loader2 size={14} className="animate-spin" /> : null} Send code
-      </button>
-    );
-  }
 
-  return (
-    <div className="px-4 py-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-3">
-          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${verified ? 'bg-zener-success/12 text-zener-success' : 'bg-white/[0.05] text-white/60'}`}>{icon}</span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold">{label}</span>
-            <span className="block truncate text-xs text-white/45">{value || 'Not added'}</span>
-          </span>
-        </span>
-        {action}
-      </div>
+  const below = (
+    <>
       {sentTo && !verified ? (
         <form onSubmit={(e) => void check(e)} className="mt-3 space-y-2">
           <p className="text-xs text-white/55">
@@ -178,12 +128,12 @@ function VerifyRow({
               autoComplete="one-time-code"
               placeholder="123456"
               aria-label={`${label} code`}
-              className={`${inputCls} min-w-0 flex-1 text-center font-mono tracking-[0.35em]`}
+              className={`${rowInput} min-w-0 flex-1 text-center font-mono tracking-[0.35em]`}
             />
             <button
               type="submit"
               disabled={code.length !== 6 || busy !== ''}
-              className="flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
             >
               {busy === 'check' ? <Loader2 size={15} className="animate-spin" /> : null} Verify
             </button>
@@ -194,6 +144,12 @@ function VerifyRow({
         </form>
       ) : null}
       {error ? <p className="mt-2 text-xs text-zener-danger">{error}</p> : null}
-    </div>
+    </>
+  );
+
+  return (
+    <DetailRow label={label} below={below}>
+      {value}
+    </DetailRow>
   );
 }
