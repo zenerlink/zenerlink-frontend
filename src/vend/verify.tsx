@@ -30,7 +30,9 @@ export function VerifyRows({ user, onUser }: { user: User; onUser: (u: User) => 
   }, []);
   return (
     <>
-      <VerifyRow channel="email" label="Email verification" verified={!!user.email_verified} available={channels?.email} onUser={onUser} />
+      {user.email ? (
+        <VerifyRow channel="email" label="Email verification" verified={!!user.email_verified} available={channels?.email} onUser={onUser} />
+      ) : null}
       <VerifyRow
         channel="phone"
         label="Phone verification"
@@ -151,5 +153,95 @@ function VerifyRow({
     <DetailRow label={label} below={below}>
       {value}
     </DetailRow>
+  );
+}
+
+// AddEmail is for an account opened on WhatsApp without an email: a code
+// goes to the address first, and once it's typed back the email is saved
+// (already verified).
+export function AddEmail({ onUser }: { onUser: (u: User) => void }) {
+  const [email, setEmail] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const ok = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      setSentTo((await api.startEmailChange(email.trim())).sent_to);
+      setCode('');
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const check = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      onUser(await api.confirmEmailChange(code));
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      {!sentTo ? (
+        <form onSubmit={(e) => void send(e)} className="flex gap-2">
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            aria-label="Email"
+            className={`${rowInput} min-w-0 flex-1`}
+          />
+          <button
+            type="submit"
+            disabled={!ok || busy}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+          >
+            {busy ? <Loader2 size={15} className="animate-spin" /> : null} Add email
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={(e) => void check(e)} className="space-y-2">
+          <p className="text-xs text-white/55">
+            We sent a 6-digit code to <span className="font-semibold text-white/80">{sentTo}</span>. It expires in 10 minutes.
+          </p>
+          <div className="flex gap-2">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              aria-label="Email code"
+              className={`${rowInput} min-w-0 flex-1 text-center font-mono tracking-[0.35em]`}
+            />
+            <button
+              type="submit"
+              disabled={code.length !== 6 || busy}
+              className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+            >
+              {busy ? <Loader2 size={15} className="animate-spin" /> : null} Confirm
+            </button>
+          </div>
+          <button type="button" onClick={() => setSentTo('')} className="text-xs font-semibold text-white/50 hover:text-white">
+            Use a different email
+          </button>
+        </form>
+      )}
+      {error ? <p className="text-xs text-zener-danger">{error}</p> : null}
+    </div>
   );
 }

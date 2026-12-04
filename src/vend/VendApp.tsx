@@ -51,7 +51,7 @@ import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
 import { HelpPage } from './support';
 import { BulkBuyPage } from './bulk';
-import { VerifyRows } from './verify';
+import { AddEmail, VerifyRows } from './verify';
 import { buddyUrl } from './buddy';
 import type { ScanResult } from './scan';
 import { discoLogo } from '../assets/discos';
@@ -416,7 +416,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-white/[0.1] bg-[rgb(var(--zener-surface))] py-1 shadow-2xl">
                   <div className="border-b border-white/[0.07] px-4 py-3">
                     <p className="truncate text-sm font-semibold">{user.name || 'Your account'}</p>
-                    <p className="truncate text-xs text-white/45">{user.email}</p>
+                    <p className="truncate text-xs text-white/45">{user.email || user.phone || 'WhatsApp account'}</p>
                   </div>
                   <a {...link('/settings')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Settings</a>
                   <a {...link('/units')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Saved units</a>
@@ -1346,7 +1346,7 @@ function BuyPage({
             </Field>
           )}
 
-          {channels.includes('email') ? (
+          {channels.includes('email') && user.email ? (
             <p className="flex items-center gap-2 text-xs text-white/45">
               <Check size={14} className="shrink-0 text-zener-gold" />
               <span className="min-w-0 break-words">Your token and receipt will also be emailed to {user.email}</span>
@@ -1425,7 +1425,7 @@ function BuyPage({
             </button>
           ) : null}
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-white/35">
-            <Lock size={12} /> Processed securely. Receipt to {user.email}
+            <Lock size={12} /> Processed securely.{user.email ? ` Receipt to ${user.email}` : ''}
           </p>
           {asked ? <RequestQrDialog request={asked} onClose={() => setAsked(null)} /> : null}
         </div>
@@ -3759,14 +3759,20 @@ function ProfileTabPanel({ user, setUser, meters }: { user: User; setUser: (u: U
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+234…" className={fieldInput} />
           </Field>
         </div>
-        <Field label="Email" hint="Cannot be changed">
-          <div className="relative">
-            <input value={user.email} disabled className={`${fieldInput} cursor-not-allowed pr-24 text-white/55`} />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2">
-              {user.email_verified ? <Pill tone="success">Verified</Pill> : <Pill tone="muted">Not verified</Pill>}
-            </span>
-          </div>
-        </Field>
+        {user.email ? (
+          <Field label="Email" hint="Cannot be changed">
+            <div className="relative">
+              <input value={user.email} disabled className={`${fieldInput} cursor-not-allowed pr-24 text-white/55`} />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                {user.email_verified ? <Pill tone="success">Verified</Pill> : <Pill tone="muted">Not verified</Pill>}
+              </span>
+            </div>
+          </Field>
+        ) : (
+          <Field label="Email" hint="Get receipts by email and sign in with it">
+            <AddEmail onUser={setUser} />
+          </Field>
+        )}
       </Section>
 
       <Section title="Zenerlink Tag" sub="Let family and friends buy electricity for you without knowing your meter number.">
@@ -3953,6 +3959,11 @@ function TagShare({ user }: { user: User }) {
 }
 
 function PasswordForm() {
+  // An account opened on WhatsApp has no password yet: it sets a first one.
+  const [hasPassword, setHasPassword] = useState(true);
+  useEffect(() => {
+    api.me().then((r) => setHasPassword(r.has_password !== false)).catch(() => undefined);
+  }, []);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -3973,6 +3984,7 @@ function PasswordForm() {
       setNext('');
       setConfirm('');
       setDone(true);
+      setHasPassword(true);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -3982,9 +3994,13 @@ function PasswordForm() {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-5">
-      <Field label="Current password">
-        <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" className={fieldInput} />
-      </Field>
+      {hasPassword ? (
+        <Field label="Current password">
+          <input value={current} onChange={(e) => setCurrent(e.target.value)} type="password" autoComplete="current-password" className={fieldInput} />
+        </Field>
+      ) : (
+        <p className="text-sm leading-6 text-white/55">You opened your account on WhatsApp, so there's no password yet. Set one to also sign in with your email.</p>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="New password">
           <input value={next} onChange={(e) => setNext(e.target.value)} type="password" autoComplete="new-password" className={fieldInput} />
@@ -3997,12 +4013,12 @@ function PasswordForm() {
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={busy || !current || !next || !confirm}
+          disabled={busy || (hasPassword && !current) || !next || !confirm}
           className="flex h-10 items-center gap-2 rounded-lg bg-zener-gold px-4 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
         >
-          {busy && <Loader2 size={15} className="animate-spin" />} Update password
+          {busy && <Loader2 size={15} className="animate-spin" />} {hasPassword ? 'Update password' : 'Set password'}
         </button>
-        {done ? <span className="text-sm text-zener-success">Password changed.</span> : null}
+        {done ? <span className="text-sm text-zener-success">Password saved.</span> : null}
       </div>
     </form>
   );

@@ -19,7 +19,7 @@ function openTawk(user: User) {
   const w = window as TawkWindow;
   if (w.Tawk_API?.maximize) return w.Tawk_API.maximize();
   w.Tawk_API = w.Tawk_API || {};
-  w.Tawk_API.visitor = { name: user.name || user.email, email: user.email };
+  w.Tawk_API.visitor = { name: user.name || user.email || user.phone, email: user.email };
   w.Tawk_API.onLoad = () => w.Tawk_API?.maximize?.();
   w.Tawk_LoadStart = new Date();
   const s = document.createElement('script');
@@ -70,7 +70,7 @@ export function HelpPage({ user }: { user: User }) {
   const threadsRef = useRef<HTMLDivElement>(null);
   const [startNew, setStartNew] = useState(0);
   const phone = brand.support_phone?.trim() || '';
-  const wa = phone ? `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(`Hi ${brand.display_name}, I need help with my account (${user.email}).`)}` : '';
+  const wa = phone ? `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(`Hi ${brand.display_name}, I need help with my account (${user.email || user.phone}).`)}` : '';
   const chatHere = () => {
     setStartNew((n) => n + 1);
     threadsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -250,6 +250,12 @@ const idem = () => ({ 'Idempotency-Key': crypto.randomUUID() });
 export const api = {
   branding: () => raw<Branding>('GET', `/v1/branding?tenant=${encodeURIComponent(TENANT)}`),
   login: async (email: string, password: string) => adopt(await raw<Session>('POST', '/v1/auth/login', { email, password }, { 'X-Tenant': TENANT })),
+  // Log in with a code sent to the customer's WhatsApp chat. sent=false: open
+  // chat_link and send LOGIN, and the bot replies with the code.
+  whatsappLoginStart: (phone: string) =>
+    raw<{ sent: boolean; sent_to: string; chat_link: string }>('POST', '/v1/auth/whatsapp/start', { phone }, { 'X-Tenant': TENANT }),
+  whatsappLoginVerify: async (phone: string, code: string) =>
+    adopt(await raw<Session>('POST', '/v1/auth/whatsapp/verify', { phone, code }, { 'X-Tenant': TENANT })),
   forgotPassword: (email: string) => raw<{ ok: boolean }>('POST', '/v1/auth/forgot-password', { email }, { 'X-Tenant': TENANT }),
   resetPassword: (code: string, password: string) =>
     raw<{ ok: boolean }>('POST', '/v1/auth/reset-password', { code, password }, { 'X-Tenant': TENANT }),
@@ -263,7 +269,10 @@ export const api = {
     store(null);
     if (rt) await raw('POST', '/v1/auth/logout', { refresh_token: rt }).catch(() => undefined);
   },
-  me: () => request<{ user: User; branding: Branding; verify_channels?: VerifyChannels }>('GET', '/v1/me'),
+  me: () => request<{ user: User; branding: Branding; verify_channels?: VerifyChannels; has_password?: boolean }>('GET', '/v1/me'),
+  // Add or change the account email: a code goes to the new address first.
+  startEmailChange: (email: string) => request<VerifySent>('POST', '/v1/me/email', { email }),
+  confirmEmailChange: (code: string) => request<User>('POST', '/v1/me/email/confirm', { code }),
   sendVerifyCode: (channel: 'email' | 'phone') => request<VerifySent>('POST', '/v1/me/verify/send', { channel }),
   confirmVerifyCode: (channel: 'email' | 'phone', code: string) => request<User>('POST', '/v1/me/verify/confirm', { channel, code }),
   publicTag: (u: string) => raw<PublicTag>('GET', `/v1/public/tags/${encodeURIComponent(u)}`, undefined, { 'X-Tenant': TENANT }),

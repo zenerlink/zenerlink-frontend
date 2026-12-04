@@ -1,6 +1,6 @@
 import { Wordmark as BrandWord } from './kit';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, Menu, QrCode, UserRound, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Eye, EyeOff, Loader2, Lock, Mail, Menu, MessageCircle, QrCode, UserRound, X } from 'lucide-react';
 import { ApiError, api, guest } from '../lib/api';
 import type { Disco, PublicTag, User } from '../lib/api';
 import { useBrand } from '../lib/brand';
@@ -735,6 +735,7 @@ export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => 
   const [help, setHelp] = useState(false);
   const [sent, setSent] = useState('');
   const [sending, setSending] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
 
   const forgot = async () => {
     if (!emailOk) return setError('Enter your email first, then tap Forgot password.');
@@ -770,7 +771,11 @@ export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => 
       }
       onDone(s.user);
     } catch (err) {
-      setError(err instanceof ApiError && err.code === 'invalid_credentials' ? 'That password is not right for this email.' : message(err));
+      setError(
+        err instanceof ApiError && err.code === 'invalid_credentials'
+          ? 'That password is not right for this email. Opened your account on WhatsApp? Use Log in with WhatsApp below.'
+          : message(err),
+      );
       setBusy(false);
     }
   };
@@ -781,6 +786,14 @@ export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => 
     ['email', 'Email'],
     ['password', 'Password'],
   ];
+
+  if (whatsapp) {
+    return (
+      <AuthLayout nav={nav}>
+        <WhatsAppLogin onDone={onDone} onBack={() => setWhatsapp(false)} />
+      </AuthLayout>
+    );
+  }
 
   if (sent) {
     return (
@@ -890,6 +903,13 @@ export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => 
             {busy && <Loader2 size={16} className="animate-spin" />}
             {step === 'email' ? 'Continue' : 'Sign in'}
           </button>
+          <button
+            type="button"
+            onClick={() => setWhatsapp(true)}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-md border border-white/15 text-[14px] font-semibold text-white/85 transition hover:border-white/30 hover:text-white"
+          >
+            <MessageCircle size={16} /> Log in with WhatsApp
+          </button>
 
           <button type="button" onClick={() => setHelp((h) => !h)} className="mt-8 flex items-center gap-1.5 text-[13px] text-white/50 hover:text-white">
             Trouble signing in? <ChevronDown size={14} className={`transition ${help ? 'rotate-180' : ''}`} />
@@ -903,6 +923,122 @@ export function LoginPage({ onDone, prefill, tag, nav }: { onDone: (u: User) => 
           ) : null}
         </form>
     </AuthLayout>
+  );
+}
+
+// Log in with a code sent to the customer's WhatsApp chat with the bot, for
+// accounts opened there (no email or password needed).
+function WhatsAppLogin({ onDone, onBack }: { onDone: (u: User) => void; onBack: () => void }) {
+  const [phone, setPhone] = useState('');
+  const [start, setStart] = useState<{ sent: boolean; sent_to: string; chat_link: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const phoneOk = phone.replace(/\D/g, '').length >= 10;
+  const field =
+    'h-12 w-full rounded-md border border-white/15 bg-white/[0.03] px-4 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-zener-gold/70';
+
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      setStart(await api.whatsappLoginStart(phone.trim()));
+      setCode('');
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      onDone((await api.whatsappLoginVerify(phone.trim(), code)).user);
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-[380px]">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-zener-gold/15 text-zener-gold">
+        <MessageCircle size={22} />
+      </span>
+      <h1 className="mt-6 text-[32px] font-bold leading-tight tracking-tight">Log in with WhatsApp</h1>
+      {!start ? (
+        <form onSubmit={(e) => void send(e)} noValidate>
+          <p className="mt-3 text-[14px] leading-6 text-white/55">For accounts opened in our WhatsApp chat. Enter your WhatsApp number and we’ll send a code there.</p>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            autoComplete="tel"
+            autoFocus
+            placeholder="0803 123 4567"
+            aria-label="WhatsApp number"
+            className={`${field} mt-8`}
+          />
+          {error ? <p className="mt-4 text-[13px] text-zener-danger">{error}</p> : null}
+          <button
+            type="submit"
+            disabled={!phoneOk || busy}
+            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-zener-gold text-[14px] font-bold text-black transition hover:brightness-110 disabled:opacity-35"
+          >
+            {busy && <Loader2 size={16} className="animate-spin" />} Send code
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={(e) => void verify(e)} noValidate>
+          {start.sent ? (
+            <p className="mt-3 text-[14px] leading-6 text-white/55">
+              We sent a 6-digit code to your WhatsApp (<span className="text-white">{start.sent_to}</span>). Type it below.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-[14px] leading-6 text-white/55">
+                Open our WhatsApp chat and send <span className="font-bold text-white">LOGIN</span>. We’ll reply with your 6-digit code.
+              </p>
+              <a
+                href={start.chat_link}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[#25D366] text-[14px] font-bold text-black transition hover:brightness-110"
+              >
+                <MessageCircle size={16} /> Open WhatsApp
+              </a>
+            </>
+          )}
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            placeholder="123456"
+            aria-label="Code"
+            className={`${field} mt-6 text-center font-mono tracking-[0.35em]`}
+          />
+          {error ? <p className="mt-4 text-[13px] text-zener-danger">{error}</p> : null}
+          <button
+            type="submit"
+            disabled={code.length !== 6 || busy}
+            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-zener-gold text-[14px] font-bold text-black transition hover:brightness-110 disabled:opacity-35"
+          >
+            {busy && <Loader2 size={16} className="animate-spin" />} Log in
+          </button>
+          <button type="button" onClick={() => void send()} disabled={busy} className="mt-4 w-full text-center text-[13px] text-white/50 hover:text-white disabled:opacity-50">
+            Send a new code
+          </button>
+        </form>
+      )}
+      <button type="button" onClick={onBack} className="mt-6 w-full text-center text-[13px] text-white/50 hover:text-white">
+        Use email instead
+      </button>
+    </div>
   );
 }
 
