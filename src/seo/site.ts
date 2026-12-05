@@ -65,7 +65,7 @@ export const discoPage = (d: DiscoSeo): PageSeo => {
   return {
     path: `/electricity/${d.slug}`,
     title: `Buy ${short} Prepaid Electricity Token Online | Zenerlink`,
-    description: `Recharge your ${d.name} prepaid meter in seconds. Pay by card, transfer or USSD and get your ${short} token instantly. Serving ${d.areas}.`,
+    description: `Recharge your ${d.name} prepaid meter in seconds. Pay by bank transfer or from your wallet and get your ${short} token instantly. Serving ${d.areas}.`,
   };
 };
 
@@ -74,7 +74,7 @@ export const FAQS: [string, string][] = [
   ['Is Zenerlink the same as GenerLink?', 'No. Zenerlink, spelt with a Z, is a Nigerian electricity vending app at zenerlink.ng. GenerLink is an unrelated American generator transfer switch.'],
   ['Which meters can I recharge?', 'Any prepaid (and postpaid) meter on the DisCos listed on this page. Enter the meter number and we confirm the name on it with your DisCo before you pay.'],
   ['How fast is my token?', 'Usually seconds after payment. If your DisCo is slow the order shows as delayed and we keep trying. You are never charged twice, and failed purchases are refunded.'],
-  ['How do I pay?', 'By card, bank transfer or USSD through a secure checkout, or from your Zenerlink wallet in one tap.'],
+  ['How do I pay?', 'By bank transfer from any bank app, or from your Zenerlink wallet in one tap.'],
   ['Why are my units different from the estimate?', 'Your DisCo calculates the final units from your tariff band. The units on your receipt are the DisCo’s own figure.'],
   ['Can I pay for someone else’s meter?', 'Yes. Enter their meter number, or scan the QR sticker on their meter. We show the name on the meter before you pay.'],
 ];

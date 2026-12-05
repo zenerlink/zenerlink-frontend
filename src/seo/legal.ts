@@ -9,7 +9,7 @@ const COMPANY_RC = '9519634';
 const SUPPORT_EMAIL = 'support@zenerlink.ng';
 
 export const COMPANY_ADDRESS = '42, Crib Sankara, Banana Island, Jahi, Abuja, FCT, Nigeria';
-export const LEGAL_UPDATED = '13 November 2026';
+export const LEGAL_UPDATED = '5 December 2026';
 
 export type LegalDoc = PageSeo & { heading: string; intro: string; sections: [string, string[]][] };
 
@@ -37,7 +37,7 @@ export const TERMS: LegalDoc = {
     ]],
     ['Prices and payment', [
       'You pay the amount you enter, plus any convenience fee, which is always shown before you pay. Your DisCo decides how many units that amount buys, after VAT and any outstanding charges on the meter. The unit estimate we show while you type is only a guide; your receipt shows the DisCo’s own figure.',
-      'Card, bank transfer and USSD payments are processed by Paystack, a licensed payment processor. We never see or store your full card number.',
+      'Bank transfers and wallet accounts are provided by Payrep Microfinance Bank, a licensed microfinance bank. We never see your bank login or PIN.',
     ]],
     ['Wallet', [
       'You can add money to your wallet and pay for electricity from it. Your wallet balance is not a bank deposit and does not earn interest. It is held only to pay for purchases on ' + SITE_NAME + '.',
@@ -82,14 +82,14 @@ export const PRIVACY: LegalDoc = {
       'To send you receipts and important service messages. We will only send marketing if you agree to it, and you can opt out at any time.',
     ]],
     ['Who we share it with', [
-      'Paystack, to process card, transfer and USSD payments.',
+      'Payrep Microfinance Bank, which provides the account numbers you pay into and holds wallet funds.',
       'Our electricity vending partner and your DisCo, which receive the meter number, amount and the contact details needed to issue a token.',
       'Hosting and email providers that run the service for us, under contracts that protect your data.',
       'Regulators, law enforcement or courts, when the law requires it.',
       'We do not sell your personal data.',
     ]],
     ['Card data', [
-      'Your card details are entered on Paystack’s secure checkout and are never stored on our servers.',
+      'You pay by bank transfer from your own bank app, so we never see or store your card or bank login details.',
     ]],
     ['Cookies and storage', [
       'We keep you signed in by storing a session key in your browser. We do not use advertising trackers.',
@@ -120,7 +120,7 @@ export const REFUNDS: LegalDoc = {
   sections: [
     ['Failed purchases', [
       'If you pay and the DisCo does not issue a token, we refund you in full. You do not need to ask; this happens automatically once the purchase is confirmed as failed.',
-      'If you paid from your wallet, the money returns to your wallet straight away. If you paid by card, transfer or USSD, it is refunded to your wallet where you have one, or to the original payment method, which usually takes 5 to 10 working days to show, depending on your bank.',
+      'If you paid from your wallet, the money returns to your wallet straight away. If you paid by bank transfer, it is refunded to your Zenerlink wallet, where you can use it for your next purchase or withdraw it to your bank.',
     ]],
     ['Delayed tokens', [
       'If a DisCo is slow, your order shows as delayed while we keep trying. You will not be charged twice. If the token cannot be delivered, the order is refunded as above.',

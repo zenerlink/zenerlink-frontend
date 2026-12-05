@@ -389,8 +389,8 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
           )}
           <p className="mt-6 max-w-md text-[17px] leading-7 text-white/65">
             {focus
-              ? `Recharge your ${focus.name} prepaid meter. Pay by card, transfer or USSD and your token arrives in seconds. Serving ${focus.areas}.`
-              : 'Recharge any prepaid meter on any DisCo in Nigeria. Pay by card, transfer or USSD. Your token arrives in seconds.'}
+              ? `Recharge your ${focus.name} prepaid meter. Pay by bank transfer or from your wallet and your token arrives in seconds. Serving ${focus.areas}.`
+              : 'Recharge any prepaid meter on any DisCo in Nigeria. Pay by bank transfer or from your wallet. Your token arrives in seconds.'}
           </p>
           <HeroBuyForm discos={discos} nav={nav} initial={focus?.code} />
           <p className="mt-5 text-sm text-white/45">
@@ -414,7 +414,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
             [discos.length ? String(discos.length) : '11', 'DisCos'],
             ['Seconds', 'Payment to token'],
             ['24/7', 'Open all hours'],
-            ['3 ways', 'Card, transfer, USSD'],
+            ['2 ways', 'Transfer or wallet'],
           ].map(([v, l]) => (
             <div key={l}>
               <dt className="text-[34px] font-bold leading-none tracking-tight sm:text-[42px]">{v}</dt>
@@ -431,7 +431,7 @@ export function Landing({ nav, signedIn, focus, index = false }: { nav: Nav; sig
           <ol className="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
             {[
               ['Enter your meter', 'Choose your DisCo and type the meter number. We check the name on the meter with the DisCo before you pay.'],
-              ['Pay', 'Card, bank transfer or USSD through a secure checkout, or one tap from your wallet.'],
+              ['Pay', 'Bank transfer from any bank app, or one tap from your wallet.'],
               ['Load the token', 'The 20-digit token appears on screen and in your account. Type it on your meter keypad.'],
             ].map(([t, d], i) => (
               <li key={t} className="border-t border-white/20 pt-6">

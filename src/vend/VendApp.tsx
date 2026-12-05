@@ -3574,7 +3574,7 @@ function FundByCheckout({ inputRef, funded, onFunded, fee }: { inputRef: React.R
         {busy && <Loader2 size={17} className="animate-spin" />}
         {value > 0 ? (fee ? `Pay ${formatCurrency(value + fee)}` : `Fund ${formatCurrency(value)}`) : 'Fund wallet'}
       </button>
-      <p className="flex items-center justify-center gap-1.5 text-xs text-white/35"><Lock size={12} /> Card, transfer or USSD, processed securely</p>
+      <p className="flex items-center justify-center gap-1.5 text-xs text-white/35"><Lock size={12} /> Bank transfer or wallet, processed securely</p>
     </section>
   );
 }
