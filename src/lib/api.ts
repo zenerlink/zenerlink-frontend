@@ -673,6 +673,8 @@ export const bills = {
 };
 
 // An auto-buy: electricity bought from the wallet every week or month, at 8:00 am Lagos time.
+export type Frequency = 'once' | 'daily' | 'weekly' | 'monthly';
+
 export type Schedule = {
   id: string;
   provider_code: string;
@@ -681,8 +683,10 @@ export type Schedule = {
   meter_type: 'prepaid' | 'postpaid';
   customer_name: string;
   amount_kobo: number;
-  frequency: 'weekly' | 'monthly';
-  day: number; // weekly: 0 = Sunday … 6; monthly: 1 … 28
+  frequency: Frequency;
+  day: number; // weekly: 0 = Sunday … 6; monthly: 1 … 28; else 0
+  minute: number; // time of day, minutes after midnight (Lagos)
+  run_on?: string; // once: YYYY-MM-DD
   active: boolean;
   next_run_at: string;
   last_run_at: string | null;
@@ -729,7 +733,16 @@ export const account = {
   removeMeter: (id: string) => request<void>('DELETE', `/v1/meters/${encodeURIComponent(id)}`),
   schedules: () => request<{ schedules: Schedule[] }>('GET', '/v1/schedules'),
   createSchedule: (
-    input: { provider_code: string; meter_number: string; meter_type: string; amount_kobo: number; frequency: 'weekly' | 'monthly'; day: number },
+    input: {
+      provider_code: string;
+      meter_number: string;
+      meter_type: string;
+      amount_kobo: number;
+      frequency: Frequency;
+      day: number;
+      minute: number;
+      run_on?: string;
+    },
     idempotencyKey: string,
   ) => request<Schedule>('POST', '/v1/schedules', input, { 'Idempotency-Key': idempotencyKey }),
   setScheduleActive: (id: string, active: boolean) => request<Schedule>('PATCH', `/v1/schedules/${encodeURIComponent(id)}`, { active }),

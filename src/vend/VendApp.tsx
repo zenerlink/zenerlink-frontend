@@ -59,7 +59,7 @@ import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
 import { ApiError, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
-import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
+import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
 import { formatCurrency } from '../lib/format';
@@ -800,8 +800,11 @@ function BuyPage({
   // "Buy again" passes the last amount (whole naira).
   const [amount, setAmount] = useState(() => (prefillAmount && /^\d{1,7}$/.test(prefillAmount) ? prefillAmount : ''));
   const [method, setMethod] = useState<'checkout' | 'wallet'>(payWallet ? 'wallet' : 'checkout');
-  // Auto-buy: repeat this purchase from the wallet every week or month.
-  const [repeat, setRepeat] = useState<'once' | 'weekly' | 'monthly'>('once');
+  // Auto-buy: buy from the wallet later, on a date and time, or every day,
+  // week or month. 'now' is an ordinary purchase.
+  const [repeat, setRepeat] = useState<'now' | Frequency>('now');
+  const [minute, setMinute] = useState(8 * 60);
+  const [runOn, setRunOn] = useState(() => lagosDate(1));
   const [weekday, setWeekday] = useState(() => new Date().getDay());
   const [monthDay, setMonthDay] = useState(() => Math.min(new Date().getDate(), 28));
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -821,7 +824,7 @@ function BuyPage({
       .then((r) => setMyRequests(r.requests))
       .catch(() => undefined);
   }, []);
-  const repeating = repeat !== 'once';
+  const repeating = repeat !== 'now';
   const onScan = useCallback((r: ScanResult) => {
     setScanning(false);
     if ('request' in r) return nav(`/pay/${r.request}`);
@@ -992,9 +995,9 @@ function BuyPage({
   const ready = !!meter?.verified && amountOk && !walletShort;
   const kwh = disco ? estimateKwh(disco, value) : 0;
 
-  const repeatDay = repeat === 'weekly' ? weekday : monthDay;
-  const repeatLabel = repeating ? repeatText(repeat, repeatDay) : '';
-  const repeatWhen = repeating ? repeatPhrase(repeat, repeatDay) : '';
+  const repeatDay = repeat === 'weekly' ? weekday : repeat === 'monthly' ? monthDay : 0;
+  const repeatLabel = repeating ? repeatText(repeat, repeatDay, minute, runOn) : '';
+  const repeatWhen = repeating ? repeatPhrase(repeat, repeatDay, minute, runOn) : '';
 
   const schedule = async () => {
     setError('');
@@ -1009,12 +1012,16 @@ function BuyPage({
           meter_number: meterNumber,
           meter_type: meterType,
           amount_kobo: nairaToKobo(value),
-          frequency: repeat as 'weekly' | 'monthly',
-          day: repeat === 'weekly' ? weekday : monthDay,
+          frequency: repeat as Frequency,
+          day: repeatDay,
+          minute,
+          run_on: repeat === 'once' ? runOn : undefined,
         },
         idemKey.current,
       );
-      setScheduled(`Auto-buy is on. First purchase ${formatRunDate(sc.next_run_at)}.`);
+      setScheduled(
+        sc.frequency === 'once' ? `Scheduled for ${formatRunDate(sc.next_run_at)}.` : `Auto-buy is on. First purchase ${formatRunDate(sc.next_run_at)}.`,
+      );
       loadSchedules();
     } catch (e) {
       setError(message(e));
@@ -1265,16 +1272,25 @@ function BuyPage({
             ) : null}
           </Field>
 
-          <Field label="How often">
-            <Segmented
-              value={repeat}
-              onChange={setRepeat}
-              options={[
-                ['once', 'Just now'],
-                ['weekly', 'Every week'],
-                ['monthly', 'Every month'],
-              ]}
-            />
+          <Field label="When">
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as 'now' | Frequency)} className={inputCls}>
+              <option value="now" className="bg-zener-surface">Buy now</option>
+              <option value="once" className="bg-zener-surface">Later, on a date and time</option>
+              <option value="daily" className="bg-zener-surface">Every day</option>
+              <option value="weekly" className="bg-zener-surface">Every week</option>
+              <option value="monthly" className="bg-zener-surface">Every month</option>
+            </select>
+            {repeat === 'once' ? (
+              <input
+                type="date"
+                value={runOn}
+                min={lagosDate(0)}
+                max={lagosDate(365)}
+                onChange={(e) => setRunOn(e.target.value)}
+                aria-label="Date"
+                className={`${inputCls} mt-2.5 [color-scheme:dark]`}
+              />
+            ) : null}
             {repeat === 'weekly' ? (
               <div className="mt-2.5 grid grid-cols-7 gap-2">
                 {WEEKDAYS.map((d, i) => (
@@ -1300,8 +1316,17 @@ function BuyPage({
               </select>
             ) : null}
             {repeating ? (
+              <select value={minute} onChange={(e) => setMinute(Number(e.target.value))} aria-label="Time" className={`${inputCls} mt-2.5`}>
+                {Array.from({ length: 48 }, (_, i) => i * 30).map((m) => (
+                  <option key={m} value={m} className="bg-zener-surface">
+                    At {clockTime(m)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            {repeating ? (
               <p className="mt-2 text-xs text-white/35">
-                We buy from your wallet at 8:00 am {repeatWhen} and email your token. If your balance is low, we remind you the day before.
+                We buy from your wallet {repeatWhen} (Lagos time) and send your token. If your balance is low, we remind you the day before.
               </p>
             ) : null}
           </Field>
@@ -1493,13 +1518,38 @@ function ordinal(n: number): string {
   return `${n}${s}`;
 }
 
-// "Every Wednesday" / "Monthly on the 1st"; repeatPhrase is the same inside a sentence.
-function repeatText(freq: 'weekly' | 'monthly', day: number): string {
-  return freq === 'weekly' ? `Every ${WEEKDAYS[day]}` : `Monthly on the ${ordinal(day)}`;
+// 480 -> "8:00 AM"
+function clockTime(minute: number): string {
+  const h = Math.floor(minute / 60);
+  return `${h % 12 || 12}:${String(minute % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-function repeatPhrase(freq: 'weekly' | 'monthly', day: number): string {
-  return freq === 'weekly' ? `every ${WEEKDAYS[day]}` : `on the ${ordinal(day)} of every month`;
+// Today + days in Lagos, as YYYY-MM-DD (for the date picker).
+function lagosDate(days: number): string {
+  return new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+}
+
+const shortYmd = (ymd: string) =>
+  ymd ? new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+
+// "Every Wednesday at 8:00 AM" / "Monthly on the 1st at 7:30 PM" / "On Thu 24 Dec at 9:00 PM";
+// repeatPhrase is the same inside a sentence.
+function repeatText(freq: Frequency, day: number, minute: number, runOn?: string): string {
+  const p = repeatPhrase(freq, day, minute, runOn);
+  return p.charAt(0).toUpperCase() + p.slice(1);
+}
+
+function repeatPhrase(freq: Frequency, day: number, minute: number, runOn?: string): string {
+  const at = ` at ${clockTime(minute)}`;
+  switch (freq) {
+    case 'once':
+      return `on ${shortYmd(runOn ?? '')}${at}`;
+    case 'daily':
+      return `every day${at}`;
+    case 'weekly':
+      return `every ${WEEKDAYS[day]}${at}`;
+  }
+  return `on the ${ordinal(day)} of every month${at}`;
 }
 
 const formatRunDate = (iso: string) =>
@@ -1530,14 +1580,16 @@ function AutoBuyCard({ schedules, onChange }: { schedules: Schedule[]; onChange:
               <span className="min-w-0">
                 <span className="block truncate text-white/80">{sc.meter_number}</span>
                 <span className="block truncate text-xs text-white/35">
-                  {sc.provider_name} · {repeatText(sc.frequency, sc.day)}
+                  {sc.provider_name} · {repeatText(sc.frequency, sc.day, sc.minute ?? 480, sc.run_on)}
                 </span>
               </span>
               <span className="shrink-0 text-right font-semibold">{naira(sc.amount_kobo)}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
               <span className={sc.active && sc.last_status === 'waiting_funds' ? 'text-yellow-300/90' : sc.active ? 'text-zener-gold' : 'text-white/35'}>
-                {!sc.active
+                {!sc.active && sc.frequency === 'once' && sc.last_status === 'bought'
+                  ? 'Done'
+                  : !sc.active
                   ? 'Paused'
                   : sc.last_status === 'waiting_funds'
                     ? 'Waiting for wallet funds'
