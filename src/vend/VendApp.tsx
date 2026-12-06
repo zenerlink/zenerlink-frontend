@@ -65,6 +65,8 @@ import { applyBranding } from '../lib/theme';
 import { formatCurrency } from '../lib/format';
 import { Landing, LoginPage, ResetPasswordPage } from './Landing';
 import { LegalPage } from './Legal';
+import { GuidePage } from './Guides';
+import { guideByPath } from '../seo/guides';
 import { ReceiptButton, ShareTokenDialog, StatementDialog, TokenSharePage } from './receipts';
 import { legalByPath } from '../seo/legal';
 import { discoBySlug } from '../seo/site';
@@ -169,6 +171,8 @@ export default function VendRoot() {
     page = <ResetPasswordPage code={url.searchParams.get('code') ?? ''} nav={nav} />;
   } else if (legalByPath(url.pathname)) {
     page = <LegalPage doc={legalByPath(url.pathname)!} nav={nav} />;
+  } else if (url.pathname === '/guides' || guideByPath(url.pathname)) {
+    page = <GuidePage guide={guideByPath(url.pathname)} nav={nav} />;
   } else if (checking) {
     page = <div className="grid min-h-screen place-items-center"><Loader2 className="animate-spin text-zener-gold" /></div>;
   } else if (!user) {
