@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import logo from '../assets/logo-icon-white.svg';
 
 const loadImage = (src: string) =>
@@ -13,6 +12,7 @@ const loadImage = (src: string) =>
 // A QR code with the Z mark in the middle. High error correction (30%)
 // leaves room for the badge, which covers well under that.
 export async function brandedQr(text: string, size = 480, markUrl: string = logo): Promise<HTMLCanvasElement> {
+  const { default: QRCode } = await import('qrcode'); // only when a QR is drawn
   const c = document.createElement('canvas');
   await QRCode.toCanvas(c, text, { errorCorrectionLevel: 'H', margin: 1, width: size, color: { dark: '#0b0b0b', light: '#ffffff' } });
   const g = c.getContext('2d')!;

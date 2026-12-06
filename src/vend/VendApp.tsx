@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowDownToLine,
@@ -39,18 +39,13 @@ import {
   BatteryCharging,
 } from 'lucide-react';
 import { brandedQr, brandedQrUrl } from './qr';
-import { ScanDialog } from './scan';
 import { ConfirmHost, askConfirm } from './confirm';
 import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, textBtn, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
 import { MissingPaymentDialog, WithdrawCard } from './money';
-import { StaffPage, isStaff } from './staff';
-import { GiftPage, UnitsPage } from './units';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
-import { HelpPage } from './support';
-import { BulkBuyPage } from './bulk';
 import { AddEmail, VerifyRows } from './verify';
 import { buddyUrl } from './buddy';
 import type { ScanResult } from './scan';
@@ -72,6 +67,21 @@ import { legalByPath } from '../seo/legal';
 import { discoBySlug } from '../seo/site';
 import { buyLink, giftCode, href, readPrefill, requestCode, requestLink, tagCode, tagLink } from './links';
 import type { Nav, Prefill } from './links';
+
+// Screens most visitors never open load on demand, keeping the first
+// download small on slow mobile networks.
+const ScanDialog = lazy(() => import('./scan').then((m) => ({ default: m.ScanDialog })));
+const StaffPage = lazy(() => import('./staff').then((m) => ({ default: m.StaffPage })));
+const GiftPage = lazy(() => import('./units').then((m) => ({ default: m.GiftPage })));
+const UnitsPage = lazy(() => import('./units').then((m) => ({ default: m.UnitsPage })));
+const HelpPage = lazy(() => import('./support').then((m) => ({ default: m.HelpPage })));
+const BulkBuyPage = lazy(() => import('./bulk').then((m) => ({ default: m.BulkBuyPage })));
+const isStaff = (role: string) => ['tenant_admin', 'tenant_staff', 'platform_admin'].includes(role);
+const pageSpinner = (
+  <div className="grid min-h-[40vh] place-items-center">
+    <Loader2 className="animate-spin text-zener-gold" />
+  </div>
+);
 
 // Buy-only product (production zenerlink.ng), modelled on BuyPower: a quick
 // sign-up, then an account with a wallet, a buy form, transactions, saved
@@ -243,7 +253,11 @@ export default function VendRoot() {
       </Acct.Provider>
     );
   }
-  return <BrandContext.Provider value={branding}>{page}</BrandContext.Provider>;
+  return (
+    <BrandContext.Provider value={branding}>
+      <Suspense fallback={pageSpinner}>{page}</Suspense>
+    </BrandContext.Provider>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1204,7 +1218,11 @@ function BuyPage({
                 <ScanLine size={18} /> <span className="hidden sm:inline">Scan</span>
               </button>
             </div>
-            {scanning ? <ScanDialog onResult={onScan} onClose={() => setScanning(false)} /> : null}
+            {scanning ? (
+              <Suspense fallback={null}>
+                <ScanDialog onResult={onScan} onClose={() => setScanning(false)} />
+              </Suspense>
+            ) : null}
             {recipient ? (
               <div className="mt-2.5 flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2.5">
                 <img src={recipient.avatar || buddyUrl(recipient.username)} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
