@@ -27,12 +27,12 @@ const organization = {
   slogan: SLOGAN,
   sameAs: [X_URL, INSTAGRAM_URL, LINKEDIN_URL],
   legalName: COMPANY,
-  parentOrganization: { '@type': 'Organization', name: COMPANY, url: 'https://www.zieonenergies.com' },
-  address: { '@type': 'PostalAddress', addressLocality: 'Abuja', addressRegion: 'FCT', addressCountry: 'NG' },
+  address: { '@type': 'PostalAddress', streetAddress: '42 Crib Sankara, Banana Island', addressLocality: 'Jahi, Abuja', addressRegion: 'FCT', addressCountry: 'NG' },
   url: url('/'),
   logo: url('/icon-512.png'),
   email: SUPPORT_EMAIL,
-  identifier: `RC ${COMPANY_RC}`,
+  identifier: { '@type': 'PropertyValue', propertyID: 'CAC RC Number', value: COMPANY_RC },
+  paymentAccepted: 'Bank transfer, Zenerlink wallet',
   areaServed: { '@type': 'Country', name: 'Nigeria' },
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SUPPORT_EMAIL, areaServed: 'NG', availableLanguage: 'English' },
 };
@@ -131,7 +131,8 @@ const today = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
-    .map((p) => `  <url><loc>${url(p.seo.path)}</loc><lastmod>${today}</lastmod><priority>${p.priority}</priority></url>`)
+    .filter((p) => p.seo !== LOGIN) // a sign-in form has nothing to rank for
+    .map((p) => `  <url><loc>${url(p.seo.path)}</loc><lastmod>${today}</lastmod></url>`)
     .join('\n')}\n</urlset>\n`,
 );
 writeFileSync(

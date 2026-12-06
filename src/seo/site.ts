@@ -43,16 +43,16 @@ export type PageSeo = { path: string; title: string; description: string };
 
 export const HOME: PageSeo = {
   path: '/',
-  title: 'Zenerlink | Buy Electricity Online in Nigeria, Instant Prepaid Tokens',
+  title: 'Zenerlink | Buy Prepaid Electricity Tokens Online in Nigeria',
   description:
-    'Zenerlink: Every Bill. One Link. Buy prepaid electricity online in Nigeria. Recharge IKEDC, EKEDC, AEDC, IBEDC, PHED and every DisCo in seconds and get your token instantly.',
+    'Buy prepaid electricity tokens for every Nigerian DisCo, from IKEDC to AEDC and PHED. Pay by bank transfer or wallet and get your token in seconds.',
 };
 
 export const ELECTRICITY: PageSeo = {
   path: '/electricity',
   title: 'Buy Electricity for Any DisCo in Nigeria | Zenerlink',
   description:
-    'Choose your electricity distribution company and recharge your prepaid meter online: Ikeja, Eko, Abuja, Ibadan, Enugu, Port Harcourt, Kano, Kaduna, Jos, Benin, Yola and Aba.',
+    'Recharge any prepaid meter online: Ikeja, Eko, Abuja, Ibadan, Enugu, Port Harcourt, Kano, Kaduna, Jos, Benin, Yola and Aba. Pay by transfer or wallet.',
 };
 
 export const LOGIN: PageSeo = {
@@ -66,7 +66,10 @@ export const discoPage = (d: DiscoSeo): PageSeo => {
   return {
     path: `/electricity/${d.slug}`,
     title: `Buy ${short} Prepaid Electricity Token Online | Zenerlink`,
-    description: `Recharge your ${d.name} prepaid meter in seconds. Pay by bank transfer or from your wallet and get your ${short} token instantly. Serving ${d.areas}.`,
+    // Under ~155 characters so Google shows it whole: the areas only when they fit.
+    description: ((base) => (base.length + d.areas.length + 10 <= 155 ? `${base} Serving ${d.areas}.` : base))(
+      `Recharge your ${d.name} prepaid meter online. Pay by bank transfer or wallet and get your ${short} token in seconds.`,
+    ),
   };
 };
 

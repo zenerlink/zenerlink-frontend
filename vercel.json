@@ -38,6 +38,27 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -46,7 +67,7 @@
       "destination": "/api/tag?u=:u"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known/)(?!.*\\.[A-Za-z0-9]{1,8}$).*)",
       "destination": "/index.html"
     }
   ],
