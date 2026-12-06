@@ -71,8 +71,8 @@ const pages: Page[] = [
     seo: HOME,
     priority: '1.0',
     data: [organization, website, faqPage],
-    body: `${nav}<main><h1>Power, on demand.</h1><p>${SLOGAN}</p><p>Recharge any prepaid meter on any DisCo in Nigeria. Pay by card, transfer or USSD. Your token arrives in seconds.</p>
-<h2>How it works</h2><ol><li>Enter your meter: choose your DisCo and type the meter number. We check the name on the meter with the DisCo before you pay.</li><li>Pay by card, bank transfer or USSD, or from your wallet.</li><li>Load the 20-digit token on your meter keypad.</li></ol>
+    body: `${nav}<main><h1>Power, on demand.</h1><p>${SLOGAN}</p><p>Recharge any prepaid meter on any DisCo in Nigeria. Pay by bank transfer or from your wallet. Your token arrives in seconds.</p>
+<h2>How it works</h2><ol><li>Enter your meter: choose your DisCo and type the meter number. We check the name on the meter with the DisCo before you pay.</li><li>Pay by bank transfer from any bank app, or from your wallet.</li><li>Load the 20-digit token on your meter keypad.</li></ol>
 <h2>Buy electricity for your DisCo</h2>${discoLinks()}${faqHtml()}</main>${footer}`,
   },
   {
@@ -95,7 +95,7 @@ const pages: Page[] = [
       priority: '0.8',
       data: [organization, service(d, p), breadcrumbs([['Home', '/'], ['Buy electricity', '/electricity'], [d.name, p.path]]), faqPage],
       body: `${nav}<main><h1>Buy ${esc(short)} prepaid electricity online</h1><p>${esc(p.description)}</p>
-<h2>How to buy ${esc(short)} token on ${SITE_NAME}</h2><ol><li>Choose ${esc(d.name)} and enter your meter number. We confirm the account name with ${esc(short)} before you pay.</li><li>Enter the amount and pay by card, bank transfer or USSD, or from your wallet.</li><li>Your 20-digit ${esc(short)} token appears in seconds. Type it on your meter keypad.</li></ol>
+<h2>How to buy ${esc(short)} token on ${SITE_NAME}</h2><ol><li>Choose ${esc(d.name)} and enter your meter number. We confirm the account name with ${esc(short)} before you pay.</li><li>Enter the amount and pay by bank transfer from any bank app, or from your wallet.</li><li>Your 20-digit ${esc(short)} token appears in seconds. Type it on your meter keypad.</li></ol>
 <p>${esc(d.legal)} serves ${esc(d.areas)}.</p><h2>Other DisCos</h2>${discoLinks()}${faqHtml()}</main>${footer}`,
     };
   }),
