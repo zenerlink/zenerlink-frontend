@@ -68,7 +68,7 @@ export type PublicTag = { username: string; name: string; avatar?: string; provi
 export type VerifyChannels = { email: boolean; phone: boolean };
 export type VerifySent = { channel: 'email' | 'phone'; sent_to: string; expires_in: number };
 
-export type SupportMessage = { body: string; from_staff: boolean; created_at: string };
+export type SupportMessage = { body: string; from_staff: boolean; created_at: string; author_name?: string; author_avatar?: string };
 export type Ticket = {
   id: string;
   user_id: string;

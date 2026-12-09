@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, Loader2, Mail, MessageCircle, MessagesSquare, Phone, Plus, Send, Star } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Headset, Loader2, Mail, MessageCircle, MessagesSquare, Phone, Plus, Send, Star, X } from 'lucide-react';
 import { api, support } from '../lib/api';
 import type { PublicRatings, Ticket, User } from '../lib/api';
 import { useBrand } from '../lib/brand';
@@ -94,7 +94,7 @@ export function HelpPage({ user }: { user: User }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div ref={threadsRef} className="min-w-0 scroll-mt-24">
-          <Conversations startNew={startNew} />
+          <Conversations startNew={0} />
         </div>
         <RatingsCard />
       </div>
@@ -357,9 +357,18 @@ export function Thread({ id, onBack, staff = false }: { id: string; onBack: () =
           {t.messages.map((m, i) => {
             const mine = staff ? m.from_staff : !m.from_staff;
             return (
-              <div key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div key={i} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                {!mine && m.from_staff ? (
+                  <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-zener-gold/15 text-[11px] font-bold text-zener-gold">
+                    {m.author_avatar ? <img src={m.author_avatar} alt="" className="h-full w-full object-cover" /> : (m.author_name || 'S')[0]}
+                  </span>
+                ) : null}
                 <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${mine ? 'rounded-br-md bg-zener-gold/15 text-white' : 'rounded-bl-md bg-white/[0.06] text-white/85'}`}>
-                  {!mine ? <p className="mb-0.5 text-[11px] font-bold text-zener-gold">{m.from_staff ? 'Support team' : t.user_name || 'Customer'}</p> : null}
+                  {!mine ? (
+                    <p className="mb-0.5 text-[11px] font-bold text-zener-gold">
+                      {m.from_staff ? (m.author_name ? `${m.author_name} · Support` : 'Support team') : t.user_name || 'Customer'}
+                    </p>
+                  ) : null}
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
                   <p className="mt-1 text-right text-[10px] text-white/35">{shortDate(m.created_at)}</p>
                 </div>
@@ -529,5 +538,40 @@ export function SupportTab() {
         </ul>
       )}
     </section>
+  );
+}
+
+// SupportBubble: a "Chat with us" button on every signed-in page. Opens the
+// customer's conversations with the support team in a small panel.
+export function SupportBubble() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {open ? (
+        <div className="fixed inset-x-3 bottom-24 z-50 max-h-[78vh] overflow-y-auto rounded-2xl shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
+          <div className="flex items-center justify-between rounded-t-2xl bg-zener-gold px-5 py-3.5 text-black">
+            <span>
+              <span className="block text-sm font-bold">Chat with support</span>
+              <span className="block text-xs text-black/70">A real person replies, usually within the hour.</span>
+            </span>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/10">
+              <X size={18} />
+            </button>
+          </div>
+          <div className="[&>section]:rounded-t-none">
+            <Conversations startNew={0} />
+          </div>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={open ? 'Close support chat' : 'Chat with support'}
+        className="fixed bottom-6 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-zener-gold px-5 text-sm font-bold text-black shadow-xl transition hover:brightness-110 sm:right-6"
+      >
+        {open ? <X size={20} /> : <Headset size={20} />}
+        <span className="hidden sm:inline">{open ? 'Close' : 'Chat with us'}</span>
+      </button>
+    </>
   );
 }

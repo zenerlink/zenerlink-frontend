@@ -75,6 +75,7 @@ const StaffPage = lazy(() => import('./staff').then((m) => ({ default: m.StaffPa
 const GiftPage = lazy(() => import('./units').then((m) => ({ default: m.GiftPage })));
 const UnitsPage = lazy(() => import('./units').then((m) => ({ default: m.UnitsPage })));
 const HelpPage = lazy(() => import('./support').then((m) => ({ default: m.HelpPage })));
+const SupportBubble = lazy(() => import('./support').then((m) => ({ default: m.SupportBubble })));
 const BulkBuyPage = lazy(() => import('./bulk').then((m) => ({ default: m.BulkBuyPage })));
 const isStaff = (role: string) => ['tenant_admin', 'tenant_staff', 'platform_admin'].includes(role);
 const pageSpinner = (
@@ -248,6 +249,7 @@ export default function VendRoot() {
     page = (
       <Acct.Provider value={{ user, setUser, nav, path: p, walletKobo, refreshWallet, signOut }}>
         <Shell>{body}</Shell>
+        {p.startsWith('/help') || p.startsWith('/contact') || isStaff(user.role) ? null : <SupportBubble />}
         <ConfirmHost />
         <PeriodicFeedback />
       </Acct.Provider>
