@@ -314,7 +314,9 @@ export function Thread({ id, onBack, staff = false, chat = false }: { id: string
       window.clearInterval(timer);
     };
   }, [id]);
-  useEffect(() => endRef.current?.scrollIntoView({ block: 'nearest' }), [count]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [count]);
 
   const post = async (status = '') => {
     setBusy(true);
