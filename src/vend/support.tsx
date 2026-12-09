@@ -548,7 +548,7 @@ export function SupportBubble() {
   return (
     <>
       {open ? (
-        <div className="fixed inset-x-3 bottom-24 z-50 max-h-[78vh] overflow-y-auto rounded-2xl shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
+        <div className="fixed inset-x-3 bottom-24 z-50 max-h-[78vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[rgb(var(--zener-black))] shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
           <div className="flex items-center justify-between rounded-t-2xl bg-zener-gold px-5 py-3.5 text-black">
             <span>
               <span className="block text-sm font-bold">Chat with support</span>
@@ -558,7 +558,7 @@ export function SupportBubble() {
               <X size={18} />
             </button>
           </div>
-          <div className="[&>section]:rounded-t-none">
+          <div className="bg-[rgb(var(--zener-black))] pb-2 [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent">
             <Conversations startNew={0} />
           </div>
         </div>
