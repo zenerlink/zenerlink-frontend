@@ -94,7 +94,7 @@ export function HelpPage({ user }: { user: User }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div ref={threadsRef} className="min-w-0 scroll-mt-24">
-          <Conversations startNew={0} />
+          <Conversations startNew={0} chat />
         </div>
         <RatingsCard />
       </div>
@@ -172,7 +172,7 @@ const STATUS: Record<Ticket['status'], [string, string]> = {
 const TOPICS = ['Payment or token', 'Wallet or transfer', 'My account', 'Something else'];
 
 // The customer's conversations with support: start one, read replies, answer.
-function Conversations({ startNew }: { startNew: number }) {
+function Conversations({ startNew, chat = false }: { startNew: number; chat?: boolean }) {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
@@ -191,7 +191,7 @@ function Conversations({ startNew }: { startNew: number }) {
     }
   }, [startNew]);
 
-  if (open) return <Thread id={open} onBack={() => (setOpen(null), load())} />;
+  if (open) return <Thread id={open} chat={chat} onBack={() => (setOpen(null), load())} />;
   return (
     <section className={`${card} overflow-hidden`}>
       <div className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-6">
@@ -293,7 +293,7 @@ function NewMessage({ onCancel, onSent }: { onCancel: () => void; onSent: (t: Ti
 }
 
 // One conversation. Checks for replies every 15 seconds while it is open.
-export function Thread({ id, onBack, staff = false }: { id: string; onBack: () => void; staff?: boolean }) {
+export function Thread({ id, onBack, staff = false, chat = false }: { id: string; onBack: () => void; staff?: boolean; chat?: boolean }) {
   const [t, setT] = useState<Ticket | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -331,8 +331,8 @@ export function Thread({ id, onBack, staff = false }: { id: string; onBack: () =
   };
 
   return (
-    <section className={`${card} overflow-hidden`}>
-      <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3.5 sm:px-5">
+    <section className={chat ? 'overflow-hidden' : `${card} overflow-hidden`}>
+      <div className={`flex items-center gap-3 border-b border-white/[0.06] px-4 sm:px-5 ${chat ? 'py-2.5' : 'py-3.5'}`}>
         <button type="button" onClick={onBack} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-white/[0.06]">
           <ArrowLeft size={17} />
         </button>
@@ -353,7 +353,7 @@ export function Thread({ id, onBack, staff = false }: { id: string; onBack: () =
       </div>
       {!t && !error ? <Spinner /> : null}
       {t ? (
-        <div className="max-h-[52vh] space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className={`space-y-2 overflow-y-auto px-3 py-4 sm:px-4 ${chat ? 'max-h-[46vh] bg-[rgb(var(--zener-panel))]' : 'max-h-[52vh]'}`}>
           {t.messages.map((m, i) => {
             const mine = staff ? m.from_staff : !m.from_staff;
             return (
@@ -363,14 +363,21 @@ export function Thread({ id, onBack, staff = false }: { id: string; onBack: () =
                     {m.author_avatar ? <img src={m.author_avatar} alt="" className="h-full w-full object-cover" /> : (m.author_name || 'S')[0]}
                   </span>
                 ) : null}
-                <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${mine ? 'rounded-br-md bg-zener-gold/15 text-white' : 'rounded-bl-md bg-white/[0.06] text-white/85'}`}>
+                <div
+                  className={`max-w-[82%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm ${
+                    mine ? 'rounded-br-sm bg-zener-gold/20 text-white' : chat ? 'rounded-bl-sm bg-[rgb(var(--zener-black))] text-white/90' : 'rounded-bl-md bg-white/[0.06] text-white/85'
+                  }`}
+                >
                   {!mine ? (
                     <p className="mb-0.5 text-[11px] font-bold text-zener-gold">
                       {m.from_staff ? (m.author_name ? `${m.author_name} · Support` : 'Support team') : t.user_name || 'Customer'}
                     </p>
                   ) : null}
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className="mt-1 text-right text-[10px] text-white/35">{shortDate(m.created_at)}</p>
+                  <p className="mt-0.5 text-right text-[10px] text-white/40">
+                    {chat ? new Date(m.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' }) : shortDate(m.created_at)}
+                    {chat && mine ? <span className="ml-1 text-zener-gold">✓✓</span> : null}
+                  </p>
                 </div>
               </div>
             );
@@ -545,21 +552,38 @@ export function SupportTab() {
 // customer's conversations with the support team in a small panel.
 export function SupportBubble() {
   const [open, setOpen] = useState(false);
+  const [team, setTeam] = useState<{ name: string; avatar?: string }[]>([]);
+  const brand = useBrand();
+  useEffect(() => {
+    if (open && !team.length) support.team().then((r) => setTeam(r.team)).catch(() => undefined);
+  }, [open]);
   return (
     <>
       {open ? (
         <div className="fixed inset-x-3 bottom-24 z-50 max-h-[78vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[rgb(var(--zener-black))] shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
-          <div className="flex items-center justify-between rounded-t-2xl bg-zener-gold px-5 py-3.5 text-black">
-            <span>
-              <span className="block text-sm font-bold">Chat with support</span>
-              <span className="block text-xs text-black/70">A real person replies, usually within the hour.</span>
+          <div className="flex items-center justify-between gap-3 rounded-t-2xl bg-zener-gold px-4 py-3 text-black">
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex shrink-0 -space-x-3">
+                {(team.length ? team.slice(0, 3) : [{ name: brand.display_name || 'Z' }]).map((a, i) => (
+                  <span key={i} className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 border-zener-gold bg-black/15 text-sm font-bold">
+                    {'avatar' in a && a.avatar ? <img src={a.avatar} alt="" className="h-full w-full object-cover" /> : a.name[0]}
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-bold">{brand.display_name || 'Zenerlink'} Support</span>
+                <span className="flex items-center gap-1.5 truncate text-xs text-black/70">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#25D366]" />
+                  {team.length ? `${team.map((a) => a.name).slice(0, 3).join(', ')} · usually reply within the hour` : 'Online · usually replies within the hour'}
+                </span>
+              </span>
             </span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid h-8 w-8 place-items-center rounded-full hover:bg-black/10">
               <X size={18} />
             </button>
           </div>
           <div className="bg-[rgb(var(--zener-black))] pb-2 [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent">
-            <Conversations startNew={0} />
+            <Conversations startNew={0} chat />
           </div>
         </div>
       ) : null}

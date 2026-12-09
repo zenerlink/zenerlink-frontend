@@ -580,6 +580,7 @@ export const units = {
 
 export const support = {
   tickets: () => request<{ tickets: Ticket[] }>('GET', '/v1/support/tickets'),
+  team: () => request<{ team: { name: string; avatar?: string }[] }>('GET', '/v1/support/team'),
   ticket: (id: string) => request<Ticket>('GET', `/v1/support/tickets/${encodeURIComponent(id)}`),
   create: (subject: string, message: string) => request<Ticket>('POST', '/v1/support/tickets', { subject, message }),
   reply: (id: string, message: string, status = '') =>
