@@ -43,6 +43,7 @@ import { ConfirmHost, askConfirm } from './confirm';
 import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, textBtn, Spinner, estimateKwh, formatKwh, actionBtn, card, inputCls, message, naira, shortDate, Wordmark } from './kit';
 import { MissingPaymentDialog, WithdrawCard } from './money';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
+import { TokenCheck } from './tokencheck';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
@@ -2434,7 +2435,13 @@ const STATUS: Record<string, [string, string]> = {
   refunded: ['Refunded', 'bg-white/[0.06] text-white/55'],
   payment_failed: ['Not paid', 'bg-white/[0.06] text-white/45'],
   needs_review: ['Delayed', 'bg-yellow-400/10 text-yellow-300'],
+  // The customer's answer to "did the token load?"
+  used: ['Used', 'bg-white/[0.06] text-white/55'],
+  not_loaded: ["Didn't load", 'bg-zener-danger/10 text-zener-danger'],
 };
+// orderStatus is the pill for a purchase: once the token is in, whether it loaded.
+const orderStatus = (o: GuestOrder) =>
+  o.status === 'vended' || o.status === 'delivered' ? (o.token_loaded_at ? 'used' : o.token_problem ? 'not_loaded' : o.status) : o.status;
 const statusOf = (s: string): [string, string] => STATUS[s] ?? ['Processing', 'bg-zener-gold/10 text-zener-gold'];
 
 const rowBtn = 'grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] text-xs font-bold text-white/75 hover:border-white/25 hover:text-white disabled:opacity-50';
@@ -2599,7 +2606,7 @@ function TransactionsPage() {
                   <td className="px-5 py-4 text-white/60">{o.provider_name}</td>
                   <td className="whitespace-nowrap px-5 py-4 text-right font-bold">{naira(o.amount_kobo)}</td>
                   <td className="whitespace-nowrap px-5 py-4 text-right text-white/60">{o.energy_kwh ? `${o.energy_kwh.toFixed(1)} kWh` : '—'}</td>
-                  <td className="px-5 py-4"><StatusPill status={o.status} /></td>
+                  <td className="px-5 py-4"><StatusPill status={orderStatus(o)} /></td>
                   <td className="px-5 py-4" onClick={(e) => e.stopPropagation()}>
                     {o.status === 'vended' || o.status === 'delivered' ? (
                       <span className="flex justify-end gap-1.5">
@@ -2629,7 +2636,7 @@ function TransactionsPage() {
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-sm font-bold">{naira(o.amount_kobo)}</span>
-                    <StatusPill status={o.status} />
+                    <StatusPill status={orderStatus(o)} />
                   </span>
                 </button>
               </li>
@@ -4199,6 +4206,7 @@ function OrderView({
   if (error) return <ErrorBox text={error} />;
   if (!order) return <Spinner />;
   const done = order.status === 'vended' || order.status === 'delivered';
+  const used = done && !!order.token_loaded_at;
   const pending = !FINAL.includes(order.status);
   const transfer = pending ? order.bank_transfer : undefined;
 
@@ -4206,10 +4214,12 @@ function OrderView({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black tracking-tight sm:text-[28px]">
-          {done ? 'Your token is ready' : transfer ? `Transfer ${naira(transfer.amount_kobo ?? order.amount_kobo)}` : pending ? 'Almost there' : 'Purchase update'}
+          {used ? 'Token used' : done ? 'Your token is ready' : transfer ? `Transfer ${naira(transfer.amount_kobo ?? order.amount_kobo)}` : pending ? 'Almost there' : 'Purchase update'}
         </h1>
         <p className="mt-1 text-sm text-white/45">
-          {done
+          {used
+            ? `Loaded on your meter ${shortDate(order.token_loaded_at!)}. Entering it again will show "Used".`
+            : done
             ? 'Enter the 20-digit token on your meter keypad to load the units.'
             : transfer
               ? 'to complete your order'
@@ -4220,10 +4230,18 @@ function OrderView({
       </div>
       {done && order.paid_at ? <VendProgress disco={order.provider_code} paidAt={order.paid_at} vendedAt={order.vended_at} done /> : null}
       {done && order.token ? (
-        <div className="rounded-2xl border border-zener-gold/30 bg-zener-gold/[0.06] p-6 text-center">
-          <p className="text-xs font-semibold text-white/45">Electricity token</p>
-          <p className="mt-3 flex flex-wrap justify-center gap-x-2.5 gap-y-1 font-mono text-[22px] font-bold tracking-wide text-zener-gold sm:text-[24px]">
+        <div className={`rounded-2xl border p-6 text-center ${used ? 'border-white/[0.08] bg-white/[0.02]' : 'border-zener-gold/30 bg-zener-gold/[0.06]'}`}>
+          <p className="flex items-center justify-center gap-2 text-xs font-semibold text-white/45">
+            Electricity token
+            {used ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white/60">Used</span> : null}
+          </p>
+          <p
+            aria-label={used ? 'Used token' : undefined}
+            className={`relative mx-auto mt-3 flex w-fit flex-wrap justify-center gap-x-2.5 gap-y-1 font-mono text-[22px] font-bold tracking-wide sm:text-[24px] ${used ? 'text-white/35' : 'text-zener-gold'}`}
+          >
             {tokenGroups(order.token).map((g, i) => <span key={i} className="whitespace-nowrap">{g}</span>)}
+            {/* One straight rule across the whole token (line-through breaks between groups). */}
+            {used ? <span aria-hidden className="pointer-events-none absolute inset-x-[-6px] top-1/2 h-[2.5px] -translate-y-1/2 rounded-full bg-white/50" /> : null}
           </p>
           <button
             type="button"
@@ -4331,6 +4349,7 @@ function OrderView({
           ) : null}
         </div>
       ) : null}
+      {done && canShare && order.token ? <TokenCheck order={order} onChange={setOrder} /> : null}
       {done && canShare ? <PurchaseFeedback orderId={order.id} /> : null}
       {canShare && order.status === 'payment_failed' ? (
         <button type="button" onClick={() => setMissing(true)} className={`${actionBtn} w-full`}>

@@ -314,6 +314,8 @@ export const api = {
 // ---- Guest checkout (production buy-only site) ----
 export type Disco = { provider_code: string; provider_name: string; logo_url?: string; min_purchase_kobo: number; max_purchase_kobo: number; service_fee_kobo: number; checkout_fee_kobo?: number; wallet_fee_kobo?: number; rate_kobo_per_kwh?: number; vat_bps?: number };
 export type PublicMeter = { verified: boolean; customer_name: string; address: string; meter_type: string; message?: string };
+export type TokenProblem = 'reject' | 'used' | 'key_change' | 'wrong_meter' | 'other';
+
 export type GuestOrder = {
   id: string;
   key?: string;
@@ -338,6 +340,10 @@ export type GuestOrder = {
   // When the money arrived and when the token came back.
   paid_at?: string;
   vended_at?: string;
+  // The customer said the token loaded (or the meter confirmed it): it is used.
+  token_loaded_at?: string;
+  // What the customer says the meter shows instead.
+  token_problem?: TokenProblem;
 };
 
 export type BulkItem = { provider_code?: string; meter_number?: string; meter_type?: string; to_username?: string; amount_kobo: number };
@@ -713,6 +719,9 @@ export const account = {
   share: (id: string) => request<{ code: string; expires_at: string }>('POST', `/v1/orders/${encodeURIComponent(id)}/share`),
   resend: (id: string) => request<{ sent_to: string }>('POST', `/v1/orders/${encodeURIComponent(id)}/resend`),
   cancel: (id: string) => request<GuestOrder>('POST', `/v1/orders/${encodeURIComponent(id)}/cancel`),
+  // Did the token load? A DisCo meter can't tell us, so the customer does.
+  tokenCheck: (id: string, body: { loaded: boolean; problem?: TokenProblem; note?: string }) =>
+    request<GuestOrder>('POST', `/v1/orders/${encodeURIComponent(id)}/token-check`, body),
   statement: (from: string, to: string) => request<Statement>('GET', `/v1/statement?from=${from}&to=${to}`),
   orders: (limit = 20) => request<{ orders: GuestOrder[] }>('GET', `/v1/orders?limit=${limit}`),
   ordersPage: (q: { status?: OrderGroup; limit: number; offset: number }) =>
