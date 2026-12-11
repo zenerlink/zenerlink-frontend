@@ -617,7 +617,7 @@ export const staff = {
 };
 
 // Status filters on the transactions page.
-export type OrderGroup = 'successful' | 'processing' | 'delayed' | 'refunded' | 'not_paid';
+export type OrderGroup = 'successful' | 'processing' | 'delayed' | 'refunded' | 'not_paid' | 'used' | 'not_loaded';
 
 // A paid electricity purchase the DisCo hasn't answered.
 export type StuckPurchase = {

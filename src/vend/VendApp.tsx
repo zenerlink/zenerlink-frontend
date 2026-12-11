@@ -2467,6 +2467,8 @@ const PAGE_SIZE = 20;
 const ORDER_FILTERS: [OrderGroup | '', string][] = [
   ['', 'All'],
   ['successful', 'Successful'],
+  ['used', 'Used'],
+  ['not_loaded', "Didn't load"],
   ['processing', 'Processing'],
   ['delayed', 'Delayed'],
   ['refunded', 'Refunded'],
