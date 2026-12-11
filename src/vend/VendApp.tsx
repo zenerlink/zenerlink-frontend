@@ -800,10 +800,6 @@ function BuyPage({
   const [discos, setDiscos] = useState<Disco[]>([]);
   const [channels, setChannels] = useState<DeliveryChannel[]>([]);
   const [checkoutKind, setCheckoutKind] = useState<'transfer' | 'hosted'>('hosted');
-  const [deliver, setDeliver] = useState<Record<DeliveryChannel, boolean>>({ email: true, sms: false, whatsapp: false });
-  const [deliverPhone, setDeliverPhone] = useState('');
-  // Email always goes out; only SMS and WhatsApp are opt-in.
-  const extraChannels = channels.filter((c) => c !== 'email');
   const [saved, setSaved] = useState<ApiMeter[]>([]);
   const [addingMeter, setAddingMeter] = useState(false);
   const [recent, setRecent] = useState<GuestOrder[]>([]);
@@ -1086,9 +1082,9 @@ function BuyPage({
           payment_method: method,
           deliver_to: {
             email: channels.includes('email'),
-            sms: channels.includes('sms') && deliver.sms,
-            whatsapp: channels.includes('whatsapp') && deliver.whatsapp,
-            phone: deliverPhone || user.phone,
+            sms: false,
+            whatsapp: false,
+            phone: user.phone,
           },
         },
         idemKey.current,
@@ -1400,37 +1396,6 @@ function BuyPage({
               <Check size={14} className="shrink-0 text-zener-gold" />
               <span className="min-w-0 break-words">Your token and receipt will also be emailed to {user.email}</span>
             </p>
-          ) : null}
-
-          {extraChannels.length && !repeating ? (
-            <Field label="Also send my token by">
-              <div className="flex flex-wrap gap-2">
-                {extraChannels.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={deliver[c]}
-                    onClick={() => setDeliver((d) => ({ ...d, [c]: !d[c] }))}
-                    className={`flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition ${
-                      deliver[c] ? 'border-zener-gold/60 bg-zener-gold/10 text-zener-gold' : 'border-white/[0.08] text-white/60 hover:border-white/20 hover:text-white'
-                    }`}
-                  >
-                    {deliver[c] ? <Check size={15} /> : null}
-                    {c === 'sms' ? 'SMS' : 'WhatsApp'}
-                  </button>
-                ))}
-              </div>
-              {(deliver.sms && channels.includes('sms')) || (deliver.whatsapp && channels.includes('whatsapp')) ? (
-                <input
-                  value={deliverPhone || user.phone}
-                  onChange={(e) => setDeliverPhone(e.target.value)}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="Phone number, e.g. 0803 123 4567"
-                  className={`${inputCls} mt-2.5`}
-                />
-              ) : null}
-            </Field>
           ) : null}
 
           {error ? <p className="rounded-lg bg-zener-danger/10 px-3.5 py-2.5 text-sm text-zener-danger">{error}</p> : null}
