@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown, Headset, Loader2, Mail, MessageCircle, Messages
 import { api, support } from '../lib/api';
 import type { PublicRatings, Ticket, User } from '../lib/api';
 import { useBrand } from '../lib/brand';
+import { TELEGRAM_HANDLE, TELEGRAM_URL } from '../seo/site';
 import { ErrorBox, PageTitle, Spinner, card, inputCls, message, shortDate } from './kit';
 
 // Help & contact: ways to reach the team (live chat, WhatsApp, email, phone),
@@ -88,6 +89,9 @@ export function HelpPage({ user }: { user: User }) {
           primary
         />
         {wa ? <ContactCard icon={<MessageCircle size={20} />} title="WhatsApp" sub="Chat on WhatsApp" href={wa} external /> : null}
+        {brand.display_name.toUpperCase() === 'ZENERLINK' ? (
+          <ContactCard icon={<Send size={20} />} title="Telegram" sub={`Chat with @${TELEGRAM_HANDLE}`} href={TELEGRAM_URL} external />
+        ) : null}
         {brand.support_email ? <ContactCard icon={<Mail size={20} />} title="Email" sub={brand.support_email} href={`mailto:${brand.support_email}`} /> : null}
         {phone ? <ContactCard icon={<Phone size={20} />} title="Call us" sub={phone} href={`tel:${phone.replace(/\s/g, '')}`} /> : null}
       </div>

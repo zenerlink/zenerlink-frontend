@@ -12,6 +12,9 @@ export const X_HANDLE = 'zenerlinkng';
 export const X_URL = `https://x.com/${X_HANDLE}`;
 export const LINKEDIN_URL = 'https://www.linkedin.com/company/zenerlinkng';
 export const INSTAGRAM_URL = 'https://www.instagram.com/zenerlinkng';
+// The Telegram bot: buy electricity and get help in the chat.
+export const TELEGRAM_HANDLE = 'ZenerlinkBot';
+export const TELEGRAM_URL = `https://t.me/${TELEGRAM_HANDLE}`;
 
 export type DiscoSeo = {
   code: string; // provider code used by the API
