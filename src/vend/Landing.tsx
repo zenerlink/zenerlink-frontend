@@ -59,7 +59,7 @@ const SECTIONS: [string, string][] = [
 ];
 
 // The Business menu.
-const BUSINESS_MENU: { to: string; title: string; body: string }[] = [
+export const BUSINESS_MENU: { to: string; title: string; body: string }[] = [
   {
     to: "/business",
     title: "Zenerlink Business",
@@ -357,7 +357,7 @@ const tips = (cx: number, base: number, h: number, arms: [number, number][]) =>
     ] as [number, number][];
   });
 
-export function GridArt({ className = "" }: { className?: string }) {
+export function GridArt({ className = "", stroke = "white" }: { className?: string; stroke?: string }) {
   const near = {
     cx: 1010,
     base: 900,
@@ -403,7 +403,7 @@ export function GridArt({ className = "" }: { className?: string }) {
     >
       <g
         fill="none"
-        stroke="white"
+        stroke={stroke}
         strokeOpacity="0.16"
         strokeWidth="1"
         vectorEffect="non-scaling-stroke"

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, LogOut, XCircle } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, Lock, LogOut, Menu, UserRound, X, XCircle } from 'lucide-react';
 import { ApiError, api, business, type BusinessApplication, type User } from '../lib/api';
-import { applyPageSeo } from '../seo/site';
+import { SLOGAN, applyPageSeo } from '../seo/site';
 import { BUSINESS, BUSINESS_FAQS, BUSINESS_FEATURES, BUSINESS_FOR, BUSINESS_HERO, BUSINESS_STEPS, BUSINESS_TYPES, BUSINESS_URL, NIGERIAN_STATES } from '../seo/business';
-import { GridArt, LandingFooter, TopNav, ghostBtn, primaryBtn } from './Landing';
+import { BUSINESS_MENU, GridArt } from './Landing';
 import { Wordmark } from './kit';
 import type { Nav } from './links';
 
@@ -14,97 +14,238 @@ import type { Nav } from './links';
 
 export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
   useEffect(() => applyPageSeo(BUSINESS), []);
+  // Fixed light colours (ink on paper): this page is light whatever the
+  // device theme, so it avoids the theme-following "white" colour.
+  const dark = 'inline-flex h-12 items-center gap-2 rounded-md bg-ink px-6 text-sm font-bold text-paper transition hover:bg-ink/85';
+  const outline = 'inline-flex h-12 items-center gap-2 rounded-md border border-ink/20 px-6 text-sm font-bold text-ink transition hover:border-ink/50';
   return (
-    <div className="theme-dark min-h-screen bg-black text-white">
-      <TopNav nav={nav} signedIn={signedIn} />
+    <div className="min-h-screen bg-paper text-ink [color-scheme:light]">
+      <LightNav nav={nav} signedIn={signedIn} />
 
-      <section className="relative flex min-h-[86svh] items-end overflow-hidden lg:items-center">
-        <GridArt className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-transparent lg:via-black/60" />
-        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black to-transparent" />
-        <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 pt-36 sm:px-8 lg:pb-24">
+      <section className="relative overflow-hidden border-b border-ink/[0.07] bg-[#faf7f2]">
+        <GridArt stroke="#111111" className="absolute inset-0 h-full w-full opacity-70" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#faf7f2] via-[#faf7f2]/90 to-transparent lg:via-[#faf7f2]/70" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 pt-36 sm:px-8 lg:pb-28 lg:pt-44">
           <p className="font-mono text-[12px] uppercase tracking-[0.2em] text-zener-gold">Zenerlink Business</p>
           <h1 className="mt-4 max-w-3xl text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[60px] lg:text-[72px]">{BUSINESS_HERO.heading}</h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-7 text-white/60">{BUSINESS_HERO.body}</p>
+          <p className="mt-6 max-w-xl text-[17px] leading-7 text-ink/65">{BUSINESS_HERO.body}</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <a href={`${BUSINESS_URL}/signup`} className={primaryBtn}>
+            <a href={`${BUSINESS_URL}/signup`} className={dark}>
               Become an agent <ArrowRight size={16} />
             </a>
-            <a href={`${BUSINESS_URL}/login`} className={ghostBtn}>
+            <a href={`${BUSINESS_URL}/login`} className={outline}>
               Agent sign in
             </a>
           </div>
-          <p className="mt-5 text-[13px] text-white/40">Free to join. We’re onboarding our first agents now.</p>
+          <p className="mt-5 text-[13px] text-ink/50">Free to join. We’re onboarding our first agents now.</p>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.07]">
+      <section>
         <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
           <h2 className="text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">How it works</h2>
-          <ol className="mt-12 grid gap-10 md:grid-cols-3">
+          <ol className="mt-12 grid gap-6 md:grid-cols-3">
             {BUSINESS_STEPS.map(([t, d], i) => (
-              <li key={t}>
+              <li key={t} className="rounded-2xl border border-ink/[0.08] bg-[#faf7f2] p-6">
                 <p className="font-mono text-[12px] tracking-[0.16em] text-zener-gold">0{i + 1}</p>
                 <p className="mt-3 text-[18px] font-semibold">{t}</p>
-                <p className="mt-2 text-[15px] leading-7 text-white/55">{d}</p>
+                <p className="mt-2 text-[15px] leading-7 text-ink/60">{d}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.07]">
+      <section className="border-t border-ink/[0.07]">
         <div className="mx-auto grid max-w-6xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-24">
           <div>
             <h2 className="max-w-md text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Built for people who sell electricity.</h2>
-            <p className="mt-5 max-w-md text-[16px] leading-7 text-white/55">Everything a vendor needs to serve customers quickly and keep them coming back.</p>
+            <p className="mt-5 max-w-md text-[16px] leading-7 text-ink/60">Everything a vendor needs to serve customers quickly and keep them coming back.</p>
             <ul className="mt-8 flex flex-wrap gap-2">
               {BUSINESS_FOR.map((w) => (
-                <li key={w} className="rounded-full border border-white/[0.12] px-3.5 py-1.5 text-[13px] text-white/70">
+                <li key={w} className="rounded-full border border-ink/[0.14] px-3.5 py-1.5 text-[13px] text-ink/75">
                   {w}
                 </li>
               ))}
             </ul>
           </div>
-          <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          <dl className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
             {BUSINESS_FEATURES.map(([t, d]) => (
               <div key={t} className="grid grid-cols-[130px_1fr] gap-4 py-5 sm:grid-cols-[180px_1fr]">
-                <dt className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/40">{t}</dt>
-                <dd className="text-[15px] text-white/80">{d}</dd>
+                <dt className="font-mono text-[12px] uppercase tracking-[0.16em] text-ink/50">{t}</dt>
+                <dd className="text-[15px] text-ink/85">{d}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.07]">
+      <section className="border-t border-ink/[0.07] bg-[#faf7f2]">
         <div className="mx-auto max-w-3xl px-5 py-24 sm:px-8">
           <h2 className="text-[30px] font-bold tracking-tight sm:text-[38px]">Questions</h2>
-          <div className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          <div className="mt-8 divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
             {BUSINESS_FAQS.map(([q, a]) => (
               <details key={q} className="group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
                   {q}
-                  <ChevronDown size={17} className="shrink-0 text-white/40 transition group-open:rotate-180" />
+                  <ChevronDown size={17} className="shrink-0 text-ink/40 transition group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 text-[15px] leading-7 text-white/55">{a}</p>
+                <p className="mt-3 text-[15px] leading-7 text-ink/60">{a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-t border-white/[0.07]">
+      <section className="border-t border-ink/[0.07]">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-24 sm:px-8 md:flex-row md:items-center md:justify-between">
           <h2 className="max-w-xl text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Start selling electricity with Zenerlink.</h2>
-          <a href={`${BUSINESS_URL}/signup`} className={primaryBtn}>
+          <a href={`${BUSINESS_URL}/signup`} className={dark}>
             Become an agent <ArrowRight size={16} />
           </a>
         </div>
       </section>
 
-      <LandingFooter nav={nav} />
+      <LightFooter nav={nav} />
     </div>
+  );
+}
+
+// The site menu in light colours, with the same Business dropdown.
+function LightNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
+  const [menu, setMenu] = useState(false);
+  const [biz, setBiz] = useState(false);
+  const go = (to: string) => (e: React.MouseEvent) => {
+    setMenu(false);
+    setBiz(false);
+    if (to.startsWith('/#')) return;
+    e.preventDefault();
+    nav(to);
+  };
+  const links: [string, string][] = [
+    ['/#buy', 'Buy electricity'],
+    ['/#how', 'How it works'],
+  ];
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      <div className="mx-auto max-w-6xl rounded-xl border border-ink/[0.08] bg-paper/85 shadow-sm backdrop-blur-xl">
+        <div className="flex h-14 items-center justify-between gap-6 pl-5 pr-2 sm:h-16 sm:pl-6">
+          <div className="flex items-center gap-9">
+            <a href="/" onClick={go('/')} className="text-[16px] font-black tracking-[0.34em] text-ink">
+              <Wordmark name="Zenerlink" />
+            </a>
+            <nav className="hidden items-center gap-0.5 lg:flex">
+              {links.map(([to, label]) => (
+                <a key={to} href={to} className="rounded-md px-3 py-2 text-[14px] font-medium text-ink/65 transition hover:text-ink">
+                  {label}
+                </a>
+              ))}
+              <div className="relative" onMouseLeave={() => setBiz(false)}>
+                <button
+                  type="button"
+                  onClick={() => setBiz((o) => !o)}
+                  onMouseEnter={() => setBiz(true)}
+                  aria-expanded={biz}
+                  className="flex items-center gap-1 rounded-md px-3 py-2 text-[14px] font-medium text-ink transition"
+                >
+                  Business <ChevronDown size={14} className={`transition ${biz ? 'rotate-180' : ''}`} />
+                </button>
+                {biz ? (
+                  <div className="absolute left-0 top-full pt-2">
+                    <div className="w-80 overflow-hidden rounded-xl border border-ink/[0.08] bg-paper p-1.5 shadow-xl">
+                      {BUSINESS_MENU.map((m) => (
+                        <a key={m.to} href={m.to} onClick={go(m.to)} className="block rounded-lg px-3.5 py-3 transition hover:bg-ink/[0.04]">
+                          <span className="block text-[14px] font-semibold text-ink">{m.title}</span>
+                          <span className="mt-0.5 block text-[13px] leading-5 text-ink/55">{m.body}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              <a href="/#faq" className="rounded-md px-3 py-2 text-[14px] font-medium text-ink/65 transition hover:text-ink">
+                Support
+              </a>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href={signedIn ? '/' : '/login'}
+              onClick={go(signedIn ? '/' : '/login')}
+              aria-label={signedIn ? 'Your account' : 'Sign in'}
+              className="grid h-10 w-10 place-items-center rounded-full bg-ink/[0.06] text-ink/75 transition hover:bg-ink/[0.12] hover:text-ink"
+            >
+              <UserRound size={18} strokeWidth={1.6} />
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenu((o) => !o)}
+              aria-label="Menu"
+              className="grid h-10 w-10 place-items-center rounded-full bg-ink/[0.06] text-ink/75 lg:hidden"
+            >
+              {menu ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+        {menu ? (
+          <nav className="border-t border-ink/[0.08] px-5 pb-5 lg:hidden">
+            {[...links, ['/#faq', 'Support'] as [string, string]].map(([to, label]) => (
+              <a key={to} href={to} onClick={() => setMenu(false)} className="block border-b border-ink/[0.06] py-4 text-[16px] font-medium text-ink/80">
+                {label}
+              </a>
+            ))}
+            <p className="pb-1 pt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/45">Business</p>
+            {BUSINESS_MENU.map((m) => (
+              <a key={m.to} href={m.to} onClick={go(m.to)} className="block border-b border-ink/[0.06] py-3.5">
+                <span className="block text-[16px] font-medium text-ink/85">{m.title}</span>
+                <span className="mt-0.5 block text-[13px] text-ink/55">{m.body}</span>
+              </a>
+            ))}
+          </nav>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+function LightFooter({ nav }: { nav: Nav }) {
+  const link = (to: string, label: string) => (
+    <a
+      key={to}
+      href={to}
+      onClick={(e) => {
+        if (to.startsWith('/#') || to.startsWith('http') || to.startsWith('mailto:')) return;
+        e.preventDefault();
+        nav(to);
+      }}
+      className="hover:text-ink"
+    >
+      {label}
+    </a>
+  );
+  return (
+    <footer className="border-t border-ink/[0.08] bg-[#faf7f2]">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-ink/55 sm:px-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-[14px] font-black tracking-[0.34em] text-ink">
+            <Wordmark name="Zenerlink" />
+          </p>
+          <p className="mt-2 text-[14px] font-semibold text-ink/75">{SLOGAN}</p>
+          <p className="mt-3">&copy; Zenerlink. A product of Zieon Energies Ltd, RC 9519634.</p>
+        </div>
+        <nav className="flex flex-wrap gap-x-6 gap-y-2">
+          {link('/#buy', 'Buy electricity')}
+          {link('/business', 'Zenerlink Business')}
+          {link('/guides', 'Guides')}
+          {link('/terms', 'Terms')}
+          {link('/privacy', 'Privacy')}
+          {link('mailto:support@zenerlink.ng', 'support@zenerlink.ng')}
+          <span className="flex items-center gap-1.5">
+            <Lock size={12} /> Secured payments
+          </span>
+        </nav>
+      </div>
+    </footer>
   );
 }
 

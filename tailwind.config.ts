@@ -15,6 +15,9 @@ export default {
       colors: {
         // The ink colour: white on dark, near-black on light (see index.css).
         white: v('--zl-white'),
+        // Fixed light-page colours that never flip with the theme (/business).
+        ink: 'rgb(17 17 17 / <alpha-value>)',
+        paper: 'rgb(255 255 255 / <alpha-value>)',
         zener: {
           gold: v('--zener-gold'),
           black: v('--zener-black'),
