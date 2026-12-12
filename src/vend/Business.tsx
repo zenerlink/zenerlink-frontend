@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, Lock, LogOut, Receipt, TrendingUp, Users, Wallet, XCircle, Zap } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { discoLogo } from '../assets/discos';
+import { ArrowRight, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, Lock, LogOut, XCircle } from 'lucide-react';
+import dashboardShot from '../assets/business/dashboard.webp';
 import { ApiError, api, business, type BusinessApplication, type User } from '../lib/api';
 import { SLOGAN, applyPageSeo } from '../seo/site';
 import { BUSINESS, BUSINESS_FAQS, BUSINESS_FEATURES, BUSINESS_FOR, BUSINESS_HERO, BUSINESS_STEPS, BUSINESS_TYPES, BUSINESS_URL, NIGERIAN_STATES } from '../seo/business';
@@ -154,26 +153,12 @@ const NEEDS: [string, string][] = [
   ['Your BVN or a valid ID', 'We may ask for it before you start selling, to keep everyone safe.'],
 ];
 
-// The agent dashboard (business.zenerlink.ng), drawn in a browser window.
-// Figures are an illustration, not quoted rates.
+// The agent dashboard (business.zenerlink.ng), a screenshot of its demo
+// mode in a browser window. Names and figures are an illustration.
 function DashboardPreview() {
-  const nav: [LucideIcon, string, boolean][] = [
-    [Zap, 'Sell', true],
-    [Receipt, 'Sales', false],
-    [Wallet, 'Wallet', false],
-    [Users, 'Customers', false],
-    [TrendingUp, 'Earnings', false],
-  ];
-  const sales: [string, string, string, string][] = [
-    ['AEDC', '0213 2407 5400', 'CHUKWUEMEKA OBI', '₦5,000'],
-    ['IKEDC', '4501 9920 1187', 'FOLAKE ADEYEMI', '₦10,000'],
-    ['EKEDC', '0101 3389 1189', 'IBRAHIM SANI', '₦3,000'],
-    ['AEDC', '9530 0492 0237', 'GRACE EZE', '₦20,000'],
-  ];
   return (
-    <div>
+    <figure>
       <div className="overflow-hidden rounded-3xl border border-ink/[0.08] bg-paper">
-        {/* Window bar */}
         <div className="flex items-center gap-3 border-b border-ink/[0.07] bg-ink/[0.03] px-4 py-2.5">
           <span className="flex gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
@@ -184,107 +169,18 @@ function DashboardPreview() {
             <Lock size={10} /> business.zenerlink.ng
           </span>
         </div>
-        <div className="flex text-left">
-          {/* Sidebar */}
-          <aside className="hidden w-44 shrink-0 border-r border-ink/[0.07] p-3 md:block">
-            <p className="px-2 pb-4 pt-1 text-[11px] font-black tracking-[0.25em]">
-              ZENERLINK <span className="font-mono text-[9px] tracking-[0.15em] text-zener-gold">BIZ</span>
-            </p>
-            {nav.map(([Icon, l, on]) => (
-              <p key={l} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ${on ? 'bg-ink/[0.05] text-ink' : 'text-ink/50'}`}>
-                <Icon size={14} /> {l}
-              </p>
-            ))}
-          </aside>
-          <div className="min-w-0 flex-1 p-4 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] text-ink/45">Ada Ventures · Jahi, Abuja</p>
-                <p className="text-[17px] font-bold">Good morning, Ada</p>
-              </div>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-zener-gold text-[11px] font-bold text-paper">AV</span>
-            </div>
-            {/* Stats */}
-            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-4">
-              <div className="col-span-3 rounded-xl bg-ink p-4 text-paper lg:col-span-1">
-                <p className="text-[10px] text-paper/55">Business wallet</p>
-                <p className="mt-1 text-[18px] font-bold">₦84,500</p>
-                <p className="mt-1 text-[10px] font-semibold text-zener-gold">+ Top up</p>
-              </div>
-              {[
-                ['Sales today', '23'],
-                ['Sold today', '₦142,000'],
-                ['Customers', '318'],
-              ].map(([k, v]) => (
-                <div key={k} className="min-w-0 rounded-xl border border-ink/[0.07] p-3 sm:p-4">
-                  <p className="truncate text-[10px] text-ink/45">{k}</p>
-                  <p className="mt-1 truncate text-[15px] font-bold sm:text-[18px]">{v}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.35fr]">
-              {/* Sell */}
-              <div className="rounded-xl border border-ink/[0.07] p-4">
-                <p className="text-[13px] font-bold">Sell electricity</p>
-                <div className="mt-3 space-y-2.5 text-[11px]">
-                  <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
-                    <p className="text-ink/45">DisCo</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold">
-                      <img src={discoLogo('AEDC')} alt="" className="h-4 w-4 rounded" /> Abuja (AEDC)
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
-                    <p className="text-ink/45">Meter number or ZenTag</p>
-                    <p className="mt-0.5 font-mono text-[12px] font-semibold">0213 2407 5400</p>
-                    <p className="mt-0.5 flex items-center gap-1 font-semibold text-[#15803d]">
-                      <BadgeCheck size={11} /> CHUKWUEMEKA OBI
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
-                      <p className="text-ink/45">Amount</p>
-                      <p className="mt-0.5 text-[12px] font-semibold">₦5,000</p>
-                    </div>
-                    <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
-                      <p className="text-ink/45">SMS token to</p>
-                      <p className="mt-0.5 text-[12px] font-semibold">0806 555 0142</p>
-                    </div>
-                  </div>
-                  <p className="flex h-9 items-center justify-center rounded-lg bg-zener-gold text-[12px] font-bold text-paper">Sell ₦5,000</p>
-                </div>
-              </div>
-              {/* Recent sales */}
-              <div className="rounded-xl border border-ink/[0.07] p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-bold">Recent sales</p>
-                  <p className="text-[10px] font-semibold text-zener-gold">View all</p>
-                </div>
-                <ul className="mt-2 divide-y divide-ink/[0.06]">
-                  {sales.map(([d, m, n, a]) => (
-                    <li key={m} className="flex items-center gap-3 py-2.5">
-                      <img src={discoLogo(d)} alt="" className="h-7 w-7 shrink-0 rounded-md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[11px] font-semibold">{n}</span>
-                        <span className="block truncate font-mono text-[10px] text-ink/45">
-                          {d} · {m}
-                        </span>
-                      </span>
-                      <span className="text-right">
-                        <span className="block text-[11px] font-semibold">{a}</span>
-                        <span className="flex items-center justify-end gap-1 text-[10px] font-semibold text-[#15803d]">
-                          <Check size={10} strokeWidth={3} /> SMS sent
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
+        <img
+          src={dashboardShot}
+          width={2000}
+          height={1250}
+          alt="The Zenerlink Business dashboard: sales this month, the business wallet, live sales, tokens delivered and what needs attention."
+          className="block h-auto w-full"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
-      <p className="mt-4 text-center text-[12px] text-ink/40">The Zenerlink Business dashboard. Names and figures are an illustration.</p>
-    </div>
+      <figcaption className="mt-4 text-center text-[12px] text-ink/40">The Zenerlink Business dashboard. Names and figures are an illustration.</figcaption>
+    </figure>
   );
 }
 
