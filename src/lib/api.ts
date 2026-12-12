@@ -701,6 +701,26 @@ export type Schedule = {
   last_error: string;
 };
 
+// ---- Zenerlink Business: agent applications (business.zenerlink.ng) ----
+export type BusinessApplication = {
+  id: string;
+  business_name: string;
+  business_type: string;
+  business_type_label: string;
+  phone: string;
+  state: string;
+  area: string;
+  daily_sales: string;
+  status: 'pending' | 'approved' | 'rejected';
+  review_note: string;
+  created_at: string;
+};
+export type BusinessApplicationInput = { business_name: string; business_type: string; phone: string; state: string; area: string; daily_sales: string };
+export const business = {
+  application: () => request<{ application: BusinessApplication | null }>('GET', '/v1/business/application'),
+  apply: (input: BusinessApplicationInput) => request<{ application: BusinessApplication }>('POST', '/v1/business/application', input),
+};
+
 // ---- What's new and the welcome tour ----
 export type UpdateItem = { tag: string; title: string; body: string; target: string };
 export type ProductUpdate = { id: string; title: string; summary: string; items: UpdateItem[]; published_at: string };

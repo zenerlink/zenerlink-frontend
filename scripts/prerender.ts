@@ -25,6 +25,14 @@ import {
 import type { DiscoSeo, PageSeo } from "../src/seo/site.ts";
 import { LEGAL_DOCS, LEGAL_UPDATED } from "../src/seo/legal.ts";
 import {
+  BUSINESS,
+  BUSINESS_FAQS,
+  BUSINESS_FEATURES,
+  BUSINESS_HERO,
+  BUSINESS_STEPS,
+  BUSINESS_URL,
+} from "../src/seo/business.ts";
+import {
   GUIDES,
   GUIDES_INDEX,
   GUIDES_UPDATED,
@@ -243,6 +251,27 @@ const pages: Page[] = [
         .join("")}</main>${footer}`,
     }),
   ),
+  {
+    seo: BUSINESS,
+    priority: "0.8",
+    data: [
+      organization,
+      breadcrumbs([["Zenerlink Business", "/business"]]),
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: BUSINESS_FAQS.map(([q, a]) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+    ],
+    body: `${nav}<main><h1>${esc(BUSINESS_HERO.heading)}</h1><p>${esc(BUSINESS_HERO.body)}</p><p><a href="${BUSINESS_URL}/signup">Become an agent</a> · <a href="${BUSINESS_URL}/login">Agent sign in</a></p>
+<h2>How it works</h2><ol>${BUSINESS_STEPS.map(([t, d]) => `<li>${esc(t)}: ${esc(d)}</li>`).join("")}</ol>
+<h2>What you get</h2><ul>${BUSINESS_FEATURES.map(([t, d]) => `<li>${esc(t)}: ${esc(d)}</li>`).join("")}</ul>
+<h2>Questions</h2>${BUSINESS_FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</main>${footer}`,
+  },
 ];
 
 function render(p: Page) {

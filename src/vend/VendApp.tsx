@@ -46,6 +46,7 @@ import { MissingPaymentDialog, WithdrawCard } from './money';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { TokenCheck } from './tokencheck';
 import { TourHost, WhatsNewPage, useUnseenUpdates } from './tour';
+import { BusinessLanding } from './Business';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
@@ -177,6 +178,9 @@ export default function VendRoot() {
     // Public DisCo pages (search landing pages), for everyone.
     const focus = discoBySlug(url.pathname.split('/')[2] ?? '');
     page = <Landing nav={nav} signedIn={!!user} focus={focus} index={!focus} />;
+  } else if (url.pathname === '/business') {
+    // Zenerlink Business: what it is, and the way in to business.zenerlink.ng.
+    page = <BusinessLanding nav={nav} signedIn={!!user} />;
   } else if (url.pathname.startsWith('/t/')) {
     // A shared token QR, for anyone (no account needed).
     page = <TokenSharePage code={url.pathname.slice(3)} />;

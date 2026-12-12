@@ -1,0 +1,488 @@
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, LogOut, XCircle } from 'lucide-react';
+import { ApiError, api, business, type BusinessApplication, type User } from '../lib/api';
+import { applyPageSeo } from '../seo/site';
+import { BUSINESS, BUSINESS_FAQS, BUSINESS_FEATURES, BUSINESS_FOR, BUSINESS_HERO, BUSINESS_STEPS, BUSINESS_TYPES, BUSINESS_URL, NIGERIAN_STATES } from '../seo/business';
+import { GridArt, LandingFooter, TopNav, ghostBtn, primaryBtn } from './Landing';
+import { Wordmark } from './kit';
+import type { Nav } from './links';
+
+// ---------------------------------------------------------------------------
+// zenerlink.ng/business: what Zenerlink Business is, with the way in to the
+// agent site (business.zenerlink.ng).
+// ---------------------------------------------------------------------------
+
+export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
+  useEffect(() => applyPageSeo(BUSINESS), []);
+  return (
+    <div className="theme-dark min-h-screen bg-black text-white">
+      <TopNav nav={nav} signedIn={signedIn} />
+
+      <section className="relative flex min-h-[86svh] items-end overflow-hidden lg:items-center">
+        <GridArt className="absolute inset-0 h-full w-full" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-transparent lg:via-black/60" />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black to-transparent" />
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 pt-36 sm:px-8 lg:pb-24">
+          <p className="font-mono text-[12px] uppercase tracking-[0.2em] text-zener-gold">Zenerlink Business</p>
+          <h1 className="mt-4 max-w-3xl text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[60px] lg:text-[72px]">{BUSINESS_HERO.heading}</h1>
+          <p className="mt-6 max-w-xl text-[17px] leading-7 text-white/60">{BUSINESS_HERO.body}</p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <a href={`${BUSINESS_URL}/signup`} className={primaryBtn}>
+              Become an agent <ArrowRight size={16} />
+            </a>
+            <a href={`${BUSINESS_URL}/login`} className={ghostBtn}>
+              Agent sign in
+            </a>
+          </div>
+          <p className="mt-5 text-[13px] text-white/40">Free to join. We’re onboarding our first agents now.</p>
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.07]">
+        <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
+          <h2 className="text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">How it works</h2>
+          <ol className="mt-12 grid gap-10 md:grid-cols-3">
+            {BUSINESS_STEPS.map(([t, d], i) => (
+              <li key={t}>
+                <p className="font-mono text-[12px] tracking-[0.16em] text-zener-gold">0{i + 1}</p>
+                <p className="mt-3 text-[18px] font-semibold">{t}</p>
+                <p className="mt-2 text-[15px] leading-7 text-white/55">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.07]">
+        <div className="mx-auto grid max-w-6xl gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-24">
+          <div>
+            <h2 className="max-w-md text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Built for people who sell electricity.</h2>
+            <p className="mt-5 max-w-md text-[16px] leading-7 text-white/55">Everything a vendor needs to serve customers quickly and keep them coming back.</p>
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {BUSINESS_FOR.map((w) => (
+                <li key={w} className="rounded-full border border-white/[0.12] px-3.5 py-1.5 text-[13px] text-white/70">
+                  {w}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {BUSINESS_FEATURES.map(([t, d]) => (
+              <div key={t} className="grid grid-cols-[130px_1fr] gap-4 py-5 sm:grid-cols-[180px_1fr]">
+                <dt className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/40">{t}</dt>
+                <dd className="text-[15px] text-white/80">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.07]">
+        <div className="mx-auto max-w-3xl px-5 py-24 sm:px-8">
+          <h2 className="text-[30px] font-bold tracking-tight sm:text-[38px]">Questions</h2>
+          <div className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {BUSINESS_FAQS.map(([q, a]) => (
+              <details key={q} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
+                  {q}
+                  <ChevronDown size={17} className="shrink-0 text-white/40 transition group-open:rotate-180" />
+                </summary>
+                <p className="mt-3 text-[15px] leading-7 text-white/55">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.07]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-24 sm:px-8 md:flex-row md:items-center md:justify-between">
+          <h2 className="max-w-xl text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">Start selling electricity with Zenerlink.</h2>
+          <a href={`${BUSINESS_URL}/signup`} className={primaryBtn}>
+            Become an agent <ArrowRight size={16} />
+          </a>
+        </div>
+      </section>
+
+      <LandingFooter nav={nav} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// business.zenerlink.ng: agents sign up (a Zenerlink account plus their
+// business details) or sign in, then see where their application stands.
+// ---------------------------------------------------------------------------
+
+const input =
+  'h-12 w-full rounded-lg border border-white/[0.12] bg-white/[0.04] px-4 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-zener-gold/70 focus:ring-4 focus:ring-zener-gold/10';
+const label = 'mb-1.5 block text-[13px] font-medium text-white/65';
+const errText = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error. Check your connection and try again.');
+const sentence = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+export function BusinessApp() {
+  const [path, setPath] = useState(window.location.pathname);
+  const [user, setUser] = useState<User | null>(null);
+  const [app, setApp] = useState<BusinessApplication | null | undefined>(undefined); // undefined: loading
+  const [checking, setChecking] = useState(true);
+
+  const go = (p: string) => {
+    window.history.pushState(null, '', p);
+    setPath(p);
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    document.title = 'Zenerlink Business';
+    const onPop = () => setPath(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    api
+      .resume()
+      .then((r) => setUser(r?.user ?? null))
+      .catch(() => setUser(null))
+      .finally(() => setChecking(false));
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    if (!user) return setApp(undefined);
+    business
+      .application()
+      .then((r) => setApp(r.application))
+      .catch(() => setApp(null));
+  }, [user]);
+
+  let body: React.ReactNode;
+  if (checking || (user && app === undefined)) {
+    body = <Loader2 className="mx-auto animate-spin text-zener-gold" />;
+  } else if (!user) {
+    body = path.startsWith('/signup') ? <SignUp onDone={(u, a) => (setUser(u), setApp(a))} go={go} /> : <SignIn onDone={setUser} go={go} />;
+  } else if (!app || (app.status === 'rejected' && path.startsWith('/apply'))) {
+    body = <ApplyForm user={user} prior={app ?? undefined} onDone={setApp} />;
+  } else {
+    body = <Status app={app} onReapply={() => go('/apply')} />;
+  }
+
+  return (
+    <div className="theme-dark flex min-h-screen flex-col bg-black text-white">
+      <header className="border-b border-white/[0.07]">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+          <a href="https://www.zenerlink.ng/business" className="flex items-baseline gap-2.5">
+            <span className="text-[14px] font-black tracking-[0.3em]">
+              <Wordmark name="Zenerlink" />
+            </span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-zener-gold">Business</span>
+          </a>
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void api.logout().then(() => (setUser(null), go('/login')))}
+              className="flex items-center gap-1.5 text-[13px] text-white/50 hover:text-white"
+            >
+              <LogOut size={14} /> Sign out
+            </button>
+          ) : (
+            <a href="https://www.zenerlink.ng/business" className="text-[13px] text-white/50 hover:text-white">
+              About Zenerlink Business
+            </a>
+          )}
+        </div>
+      </header>
+      <main className="flex flex-1 items-start justify-center px-5 py-12 sm:py-16">
+        <div className="w-full max-w-[480px]">{body}</div>
+      </main>
+      <footer className="border-t border-white/[0.07] px-5 py-6 text-center text-[12px] text-white/35">
+        Zenerlink Business · A product of Zieon Energies Ltd, RC 9519634 ·{' '}
+        <a href="https://www.zenerlink.ng/help" className="hover:text-white">
+          Help
+        </a>
+      </footer>
+    </div>
+  );
+}
+
+function Heading({ title, sub }: { title: string; sub: string }) {
+  return (
+    <div className="mb-8">
+      <h1 className="text-[30px] font-bold leading-tight tracking-tight">{title}</h1>
+      <p className="mt-2 text-[15px] text-white/55">{sub}</p>
+    </div>
+  );
+}
+
+function Password({ value, onChange, auto }: { value: string; onChange: (v: string) => void; auto: string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={auto} className={`${input} pr-12`} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white">
+        {show ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+  );
+}
+
+function Submit({ busy, children }: { busy: boolean; children: React.ReactNode }) {
+  return (
+    <button type="submit" disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-zener-gold text-[15px] font-bold text-black transition hover:brightness-110 disabled:opacity-50">
+      {busy ? <Loader2 size={17} className="animate-spin" /> : null} {children}
+    </button>
+  );
+}
+
+function SignIn({ onDone, go }: { onDone: (u: User) => void; go: (p: string) => void }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        api
+          .login(email.trim(), password)
+          .then((s) => onDone(s.user))
+          .catch((e) => setError(errText(e)))
+          .finally(() => setBusy(false));
+      }}
+      className="space-y-5"
+    >
+      <Heading title="Agent sign in" sub="Sign in with your Zenerlink email and password." />
+      <label className="block">
+        <span className={label}>Email</span>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={input} />
+      </label>
+      <label className="block">
+        <span className={label}>Password</span>
+        <Password value={password} onChange={setPassword} auto="current-password" />
+      </label>
+      {error ? <p className="text-[14px] text-zener-danger">{sentence(error)}</p> : null}
+      <Submit busy={busy}>Sign in</Submit>
+      <p className="text-center text-[14px] text-white/50">
+        New to Zenerlink Business?{' '}
+        <a href="/signup" onClick={(e) => (e.preventDefault(), go('/signup'))} className="font-semibold text-zener-gold">
+          Become an agent
+        </a>
+      </p>
+      <p className="text-center text-[13px] text-white/35">
+        Forgot your password?{' '}
+        <a href="https://www.zenerlink.ng/login" className="underline hover:text-white">
+          Reset it on zenerlink.ng
+        </a>
+      </p>
+    </form>
+  );
+}
+
+type BizFields = { business_name: string; business_type: string; phone: string; state: string; area: string; daily_sales: string };
+const emptyBiz: BizFields = { business_name: '', business_type: '', phone: '', state: '', area: '', daily_sales: '' };
+
+function BusinessFields({ f, set }: { f: BizFields; set: (k: keyof BizFields, v: string) => void }) {
+  return (
+    <>
+      <label className="block">
+        <span className={label}>Business name</span>
+        <input value={f.business_name} onChange={(e) => set('business_name', e.target.value)} placeholder="e.g. Ada Ventures" required className={input} />
+      </label>
+      <label className="block">
+        <span className={label}>What kind of business?</span>
+        <select value={f.business_type} onChange={(e) => set('business_type', e.target.value)} required className={input}>
+          <option value="">Choose one</option>
+          {BUSINESS_TYPES.map(([k, l]) => (
+            <option key={k} value={k}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className={label}>Business phone number</span>
+        <input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0803 123 4567" autoComplete="tel" required className={input} />
+      </label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block">
+          <span className={label}>State</span>
+          <select value={f.state} onChange={(e) => set('state', e.target.value)} required className={input}>
+            <option value="">Choose</option>
+            {NIGERIAN_STATES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className={label}>Area or address</span>
+          <input value={f.area} onChange={(e) => set('area', e.target.value)} placeholder="e.g. Jahi market" className={input} />
+        </label>
+      </div>
+      <label className="block">
+        <span className={label}>
+          About how many electricity sales a day? <span className="text-white/35">(optional)</span>
+        </span>
+        <input value={f.daily_sales} onChange={(e) => set('daily_sales', e.target.value)} placeholder="e.g. 10 to 20" className={input} />
+      </label>
+    </>
+  );
+}
+
+function SignUp({ onDone, go }: { onDone: (u: User, a: BusinessApplication | null) => void; go: (p: string) => void }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [f, setF] = useState<BizFields>(emptyBiz);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [exists, setExists] = useState(false);
+  const set = (k: keyof BizFields, v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    setExists(false);
+    try {
+      const s = await api.register(email.trim(), f.phone, name.trim(), password);
+      try {
+        const r = await business.apply(f);
+        onDone(s.user, r.application);
+      } catch (e) {
+        // The account exists now: they finish the business details signed in.
+        setError(errText(e));
+        onDone(s.user, null);
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setExists(true);
+      else setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="space-y-5"
+    >
+      <Heading title="Become a Zenerlink agent" sub="Sell electricity for every DisCo and earn on every sale. It’s free to join." />
+      <label className="block">
+        <span className={label}>Your full name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required className={input} />
+      </label>
+      <label className="block">
+        <span className={label}>Email</span>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={input} />
+      </label>
+      <label className="block">
+        <span className={label}>Create a password</span>
+        <Password value={password} onChange={setPassword} auto="new-password" />
+        <span className="mt-1.5 block text-[12px] text-white/35">At least 8 characters.</span>
+      </label>
+      <div className="border-t border-white/[0.08] pt-5" />
+      <BusinessFields f={f} set={set} />
+      {exists ? (
+        <p className="rounded-lg border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-[14px] text-white/70">
+          You already have a Zenerlink account with this email.{' '}
+          <a href="/login" onClick={(e) => (e.preventDefault(), go('/login'))} className="font-semibold text-zener-gold">
+            Sign in
+          </a>{' '}
+          to apply with it.
+        </p>
+      ) : null}
+      {error ? <p className="text-[14px] text-zener-danger">{sentence(error)}</p> : null}
+      <Submit busy={busy}>Apply to become an agent</Submit>
+      <p className="text-center text-[14px] text-white/50">
+        Already an agent or have a Zenerlink account?{' '}
+        <a href="/login" onClick={(e) => (e.preventDefault(), go('/login'))} className="font-semibold text-zener-gold">
+          Sign in
+        </a>
+      </p>
+      <p className="text-center text-[12px] leading-5 text-white/35">
+        By applying you agree to our{' '}
+        <a href="https://www.zenerlink.ng/terms" className="underline hover:text-white">
+          Terms
+        </a>{' '}
+        and{' '}
+        <a href="https://www.zenerlink.ng/privacy" className="underline hover:text-white">
+          Privacy Policy
+        </a>
+        .
+      </p>
+    </form>
+  );
+}
+
+function ApplyForm({ user, prior, onDone }: { user: User; prior?: BusinessApplication; onDone: (a: BusinessApplication) => void }) {
+  const [f, setF] = useState<BizFields>(
+    prior
+      ? { business_name: prior.business_name, business_type: prior.business_type, phone: prior.phone, state: prior.state, area: prior.area, daily_sales: prior.daily_sales }
+      : { ...emptyBiz, phone: user.phone ?? '' },
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k: keyof BizFields, v: string) => setF((x) => ({ ...x, [k]: v }));
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        business
+          .apply(f)
+          .then((r) => onDone(r.application))
+          .catch((e) => setError(errText(e)))
+          .finally(() => setBusy(false));
+      }}
+      className="space-y-5"
+    >
+      <Heading
+        title={prior ? 'Update your application' : 'Tell us about your business'}
+        sub={`Signed in as ${user.email || user.name}. A few details and we’ll review your application.`}
+      />
+      {prior?.review_note ? <p className="rounded-lg border border-zener-warn/30 bg-zener-warn/[0.06] px-4 py-3 text-[14px] text-zener-warn">Our team said: {prior.review_note}</p> : null}
+      <BusinessFields f={f} set={set} />
+      {error ? <p className="text-[14px] text-zener-danger">{sentence(error)}</p> : null}
+      <Submit busy={busy}>{prior ? 'Send again' : 'Apply to become an agent'}</Submit>
+    </form>
+  );
+}
+
+function Status({ app, onReapply }: { app: BusinessApplication; onReapply: () => void }) {
+  const rows: [string, string][] = [
+    ['Business', app.business_name],
+    ['Type', app.business_type_label],
+    ['Phone', app.phone],
+    ['Location', [app.area, app.state].filter(Boolean).join(', ')],
+    ['Applied', new Date(app.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })],
+  ];
+  const head =
+    app.status === 'approved'
+      ? { icon: <Check size={22} />, tone: 'text-zener-success', title: 'You’re approved', sub: 'Welcome to Zenerlink Business. We’re setting up your agent account and will email you when you can start selling.' }
+      : app.status === 'rejected'
+        ? { icon: <XCircle size={22} />, tone: 'text-zener-danger', title: 'We couldn’t approve this yet', sub: app.review_note || 'Please check your details and send your application again.' }
+        : { icon: <Clock size={22} />, tone: 'text-zener-gold', title: 'Application received', sub: 'We’re reviewing your details, usually within a day or two. We’ll email you as soon as you’re approved.' };
+  return (
+    <div>
+      <span className={`grid h-11 w-11 place-items-center rounded-full border border-white/[0.12] ${head.tone}`}>{head.icon}</span>
+      <h1 className="mt-5 text-[30px] font-bold leading-tight tracking-tight">{head.title}</h1>
+      <p className="mt-2 text-[15px] leading-7 text-white/60">{head.sub}</p>
+      <dl className="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08] text-[14px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4 py-3">
+            <dt className="text-white/45">{k}</dt>
+            <dd className="text-right font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {app.status === 'rejected' ? (
+        <button type="button" onClick={onReapply} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-zener-gold text-[15px] font-bold text-black hover:brightness-110">
+          Update and send again <ArrowRight size={16} />
+        </button>
+      ) : null}
+      <a href="https://www.zenerlink.ng" className="mt-6 block text-center text-[14px] text-white/50 hover:text-white">
+        Buy electricity for yourself on zenerlink.ng
+      </a>
+    </div>
+  );
+}

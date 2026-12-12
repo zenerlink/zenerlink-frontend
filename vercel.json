@@ -5,6 +5,21 @@
       "has": [
         {
           "type": "host",
+          "value": "^business\\.zenerlink\\.(com|ng)$"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
           "value": "^staging\\.zenerlink\\.(com|ng)$"
         }
       ],

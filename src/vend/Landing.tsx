@@ -51,12 +51,88 @@ import type { Nav, Prefill } from "./links";
 
 const HERO_PHOTO = ""; // e.g. '/images/hero.jpg'
 
+// Absolute (/#buy), so they also work from /business.
 const SECTIONS: [string, string][] = [
-  ["#buy", "Buy electricity"],
-  ["#how", "How it works"],
-  ["#business", "Business"],
-  ["#faq", "Support"],
+  ["/#buy", "Buy electricity"],
+  ["/#how", "How it works"],
+  ["/#faq", "Support"],
 ];
+
+// The Business menu.
+const BUSINESS_MENU: { to: string; title: string; body: string }[] = [
+  {
+    to: "/business",
+    title: "Zenerlink Business",
+    body: "Sell electricity from your shop or POS and earn on every sale.",
+  },
+  {
+    to: "/#business",
+    title: "Estates and landlords",
+    body: "QR stickers so tenants recharge themselves.",
+  },
+];
+
+function BusinessMenu({ nav }: { nav: Nav }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative" onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        onMouseEnter={() => setOpen(true)}
+        aria-expanded={open}
+        className="flex items-center gap-1 rounded-md px-3 py-2 text-[14px] font-medium text-white/70 transition hover:text-white"
+      >
+        Business{" "}
+        <ChevronDown
+          size={14}
+          className={`transition ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open ? (
+        <div className="absolute left-0 top-full pt-2">
+          <div className="w-80 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0d0d0d] p-1.5 shadow-2xl">
+            {BUSINESS_MENU.map((m) => (
+              <a
+                key={m.to}
+                href={m.to}
+                onClick={(e) => {
+                  if (m.to.startsWith("/#")) return;
+                  e.preventDefault();
+                  setOpen(false);
+                  nav(m.to);
+                }}
+                className="block rounded-lg px-3.5 py-3 transition hover:bg-white/[0.06]"
+              >
+                <span className="block text-[14px] font-semibold text-white">
+                  {m.title}
+                </span>
+                <span className="mt-0.5 block text-[13px] leading-5 text-white/50">
+                  {m.body}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function useDiscos() {
   const [discos, setDiscos] = useState<Disco[]>([]);
@@ -97,7 +173,7 @@ function Wordmark({ onClick }: { onClick: () => void }) {
   );
 }
 
-function TopNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
+export function TopNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
   const brand = useBrand();
   const [open, setOpen] = useState(false);
   const account = () => nav(signedIn ? "/" : "/login");
@@ -108,10 +184,24 @@ function TopNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
         <div className="flex h-14 items-center justify-between gap-6 pl-5 pr-2 sm:h-16 sm:pl-6">
           <div className="flex items-center gap-9">
             <Wordmark
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              onClick={() =>
+                window.location.pathname === "/"
+                  ? window.scrollTo({ top: 0, behavior: "smooth" })
+                  : nav("/")
+              }
             />
             <nav className="hidden items-center gap-0.5 lg:flex">
-              {SECTIONS.map(([to, label]) => (
+              {SECTIONS.slice(0, 2).map(([to, label]) => (
+                <a
+                  key={to}
+                  href={to}
+                  className="rounded-md px-3 py-2 text-[14px] font-medium text-white/70 transition hover:text-white"
+                >
+                  {label}
+                </a>
+              ))}
+              <BusinessMenu nav={nav} />
+              {SECTIONS.slice(2).map(([to, label]) => (
                 <a
                   key={to}
                   href={to}
@@ -160,6 +250,29 @@ function TopNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
                 className="block border-b border-white/[0.06] py-4 text-[16px] font-medium text-white/80"
               >
                 {label}
+              </a>
+            ))}
+            <p className="pb-1 pt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-white/35">
+              Business
+            </p>
+            {BUSINESS_MENU.map((m) => (
+              <a
+                key={m.to}
+                href={m.to}
+                onClick={(e) => {
+                  setOpen(false);
+                  if (m.to.startsWith("/#")) return;
+                  e.preventDefault();
+                  nav(m.to);
+                }}
+                className="block border-b border-white/[0.06] py-3.5"
+              >
+                <span className="block text-[16px] font-medium text-white/80">
+                  {m.title}
+                </span>
+                <span className="mt-0.5 block text-[13px] text-white/45">
+                  {m.body}
+                </span>
               </a>
             ))}
             <button
@@ -244,7 +357,7 @@ const tips = (cx: number, base: number, h: number, arms: [number, number][]) =>
     ] as [number, number][];
   });
 
-function GridArt({ className = "" }: { className?: string }) {
+export function GridArt({ className = "" }: { className?: string }) {
   const near = {
     cx: 1010,
     base: 900,
@@ -442,12 +555,12 @@ function HeroBuyForm({
   );
 }
 
-const primaryBtn =
+export const primaryBtn =
   "inline-flex h-11 items-center gap-2 rounded-md bg-white px-5 text-sm font-bold text-black transition hover:bg-white/85";
-const ghostBtn =
+export const ghostBtn =
   "inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-bold text-white transition hover:border-white/60";
 
-function Panel({
+export function Panel({
   id,
   title,
   body,
@@ -894,129 +1007,147 @@ export function Landing({
 
       <UpdatesSignup nav={nav} />
 
-      <footer className="border-t border-white/[0.07]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-white/40 sm:px-8 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-[14px] font-black tracking-[0.34em] text-white/80">
-              <BrandWord name={brand.display_name} />
+      <LandingFooter nav={nav} />
+    </div>
+  );
+}
+
+// The site footer, shared by the home page and /business.
+export function LandingFooter({ nav }: { nav: Nav }) {
+  const brand = useBrand();
+  return (
+    <footer className="border-t border-white/[0.07]">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-white/40 sm:px-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-[14px] font-black tracking-[0.34em] text-white/80">
+            <BrandWord name={brand.display_name} />
+          </p>
+          <p className="mt-2 text-[14px] font-semibold text-white/65">
+            {SLOGAN}
+          </p>
+          <p className="mt-3">
+            &copy; {brand.display_name}. A product of Zieon Energies Ltd, RC
+            9519634.
+          </p>
+          {brand.display_name.toUpperCase() === "ZENERLINK" ? (
+            <p className="mt-1">
+              Zenerlink&trade; is a trademark of Zieon Energies Ltd.
             </p>
-            <p className="mt-2 text-[14px] font-semibold text-white/65">
-              {SLOGAN}
-            </p>
-            <p className="mt-3">
-              &copy; {brand.display_name}. A product of Zieon Energies Ltd, RC
-              9519634.
-            </p>
-            {brand.display_name.toUpperCase() === "ZENERLINK" ? (
-              <p className="mt-1">
-                Zenerlink&trade; is a trademark of Zieon Energies Ltd.
-              </p>
-            ) : null}
-          </div>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2">
-            {SECTIONS.map(([to, label]) => (
-              <a key={to} href={to} className="hover:text-white">
-                {label}
-              </a>
-            ))}
-            {brand.support_email ? (
-              <a
-                href={`mailto:${brand.support_email}`}
-                className="hover:text-white"
-              >
-                {brand.support_email}
-              </a>
-            ) : null}
+          ) : null}
+        </div>
+        <nav className="flex flex-wrap gap-x-6 gap-y-2">
+          {SECTIONS.map(([to, label]) => (
+            <a key={to} href={to} className="hover:text-white">
+              {label}
+            </a>
+          ))}
+          <a
+            href="/business"
+            onClick={(e) => {
+              e.preventDefault();
+              nav("/business");
+            }}
+            className="hover:text-white"
+          >
+            Zenerlink Business
+          </a>
+          {brand.support_email ? (
             <a
-              href="/guides"
-              onClick={(e) => {
-                e.preventDefault();
-                nav("/guides");
-              }}
+              href={`mailto:${brand.support_email}`}
               className="hover:text-white"
             >
-              Guides
+              {brand.support_email}
             </a>
-            <LegalLinks nav={nav} />
-            <a
-              href={X_URL}
-              target="_blank"
-              rel="me noopener"
-              className="flex items-center gap-1.5 hover:text-white"
-              aria-label={`Zenerlink on X, @${X_HANDLE}`}
+          ) : null}
+          <a
+            href="/guides"
+            onClick={(e) => {
+              e.preventDefault();
+              nav("/guides");
+            }}
+            className="hover:text-white"
+          >
+            Guides
+          </a>
+          <LegalLinks nav={nav} />
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="me noopener"
+            className="flex items-center gap-1.5 hover:text-white"
+            aria-label={`Zenerlink on X, @${X_HANDLE}`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="currentColor"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="12"
-                height="12"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.9 2h6.4l4.4 5.9L18.9 2zm-1.1 18.1h1.7L7.3 3.8H5.5l12.3 16.3z" />
-              </svg>
-              @{X_HANDLE}
-            </a>
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="me noopener"
-              className="flex items-center gap-1.5 hover:text-white"
-              aria-label="Zenerlink on Instagram, @zenerlinkng"
+              <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.9 2h6.4l4.4 5.9L18.9 2zm-1.1 18.1h1.7L7.3 3.8H5.5l12.3 16.3z" />
+            </svg>
+            @{X_HANDLE}
+          </a>
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="me noopener"
+            className="flex items-center gap-1.5 hover:text-white"
+            aria-label="Zenerlink on Instagram, @zenerlinkng"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="currentColor"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="12"
-                height="12"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.86 5.86 0 0 0-2.13 1.38A5.86 5.86 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.79.72 1.46 1.38 2.13a5.86 5.86 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.86 5.86 0 0 0 2.13-1.38 5.86 5.86 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.86 5.86 0 0 0-1.38-2.13A5.86 5.86 0 0 0 19.86.63C19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z" />
-              </svg>
-              Instagram
-            </a>
-            <a
-              href={TELEGRAM_URL}
-              target="_blank"
-              rel="me noopener"
-              className="flex items-center gap-1.5 hover:text-white"
-              aria-label={`Zenerlink on Telegram, @${TELEGRAM_HANDLE}`}
+              <path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63a5.86 5.86 0 0 0-2.13 1.38A5.86 5.86 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.79.72 1.46 1.38 2.13a5.86 5.86 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.86 5.86 0 0 0 2.13-1.38 5.86 5.86 0 0 0 1.38-2.13c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.86 5.86 0 0 0-1.38-2.13A5.86 5.86 0 0 0 19.86.63C19.1.33 18.22.13 16.95.07 15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z" />
+            </svg>
+            Instagram
+          </a>
+          <a
+            href={TELEGRAM_URL}
+            target="_blank"
+            rel="me noopener"
+            className="flex items-center gap-1.5 hover:text-white"
+            aria-label={`Zenerlink on Telegram, @${TELEGRAM_HANDLE}`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="currentColor"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="12"
-                height="12"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M23.9 3.6 20.3 20.4c-.3 1.2-1 1.5-2 .9l-5.4-4-2.6 2.5c-.3.3-.5.5-1.1.5l.4-5.5 10-9c.4-.4-.1-.6-.7-.2L6.6 13.4 1.3 11.8c-1.2-.4-1.2-1.2.2-1.7L22.3 2.1c1-.4 1.8.2 1.6 1.5z" />
-              </svg>
-              Telegram
-            </a>
-            <a
-              href={LINKEDIN_URL}
-              target="_blank"
-              rel="me noopener"
-              className="flex items-center gap-1.5 hover:text-white"
-              aria-label="Zenerlink on LinkedIn"
+              <path d="M23.9 3.6 20.3 20.4c-.3 1.2-1 1.5-2 .9l-5.4-4-2.6 2.5c-.3.3-.5.5-1.1.5l.4-5.5 10-9c.4-.4-.1-.6-.7-.2L6.6 13.4 1.3 11.8c-1.2-.4-1.2-1.2.2-1.7L22.3 2.1c1-.4 1.8.2 1.6 1.5z" />
+            </svg>
+            Telegram
+          </a>
+          <a
+            href={LINKEDIN_URL}
+            target="_blank"
+            rel="me noopener"
+            className="flex items-center gap-1.5 hover:text-white"
+            aria-label="Zenerlink on LinkedIn"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="12"
+              height="12"
+              fill="currentColor"
+              aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="12"
-                height="12"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
-              </svg>
-              LinkedIn
-            </a>
-            <span className="flex items-center gap-1.5">
-              <Lock size={12} /> Secured payments
-            </span>
-          </nav>
-        </div>
-      </footer>
-    </div>
+              <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+            </svg>
+            LinkedIn
+          </a>
+          <span className="flex items-center gap-1.5">
+            <Lock size={12} /> Secured payments
+          </span>
+        </nav>
+      </div>
+    </footer>
   );
 }
 
