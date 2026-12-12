@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ArrowUpRight, ChevronDown, CircleHelp, ListChecks, Lock, MoreVertical, Receipt, Sparkles, Users, Wallet } from 'lucide-react';
+import { ChevronDown, CircleHelp, ListChecks, Lock, MoreVertical, Receipt, Sparkles, Users, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { SLOGAN, applyPageSeo } from '../seo/site';
 import { BUSINESS, BUSINESS_FAQS, BUSINESS_HERO, BUSINESS_STEPS, BUSINESS_URL } from '../seo/business';
@@ -37,13 +37,6 @@ function useFonts() {
     document.head.appendChild(l);
   }, []);
 }
-
-const STATS: { label: string; value: string; note: string; dot: string; bar: number; tail?: string }[] = [
-  { label: 'DisCos', value: '12', note: 'every one in Nigeria', dot: ACCENT, bar: 1 },
-  { label: 'Name check', value: '100%', note: 'before every sale', dot: '#3F8F5A', bar: 1 },
-  { label: 'Token to customer', value: 'SMS', note: 'sent automatically', dot: ACCENT, bar: 0.86 },
-  { label: 'To join', value: '₦0', note: 'no fees, no machine', dot: '#C49834', bar: 0.08 },
-];
 
 const FEATURES: { icon: LucideIcon; tag: string; title: string; body: string; points: string[]; shot: string; alt: string }[] = [
   {
@@ -113,30 +106,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
           </div>
         </div>
 
-        {/* Stats strip, as in the dashboard */}
-        <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-ink/[0.07] bg-ink/[0.07] sm:grid-cols-2 lg:grid-cols-4">
-          {STATS.map((s) => (
-            <div key={s.label} className="bg-paper px-5 py-4">
-              <p className="flex items-center justify-between text-[13px] text-ink/60">
-                <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ background: s.dot }} />
-                  {s.label}
-                </span>
-                <ArrowUpRight size={14} className="text-ink/35" />
-              </p>
-              <p className="mt-2 flex items-baseline gap-2">
-                <span className={`${mono} text-[26px] font-medium leading-none tracking-tight`}>{s.value}</span>
-                <span className="text-[12.5px] text-ink/50">{s.note}</span>
-              </p>
-              <p className="mt-3.5 flex h-[5px] gap-1">
-                <span className="rounded-full" style={{ width: `${s.bar * 100}%`, background: ACCENT }} />
-                <span className="flex-1 rounded-full bg-ink/[0.08]" />
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <Shot src={overviewShot} w={2000} h={1250} alt="The Zenerlink Business dashboard overview: sales this month, the business wallet, sales by day, what needs attention, live sales and sales by DisCo." className="mt-6" eager />
+        <Shot src={overviewShot} w={2000} h={1250} alt="The Zenerlink Business dashboard overview: sales this month, the business wallet, sales by day, what needs attention, live sales and sales by DisCo." className="mt-10" eager />
         <p className="mt-3 text-center text-[12.5px] text-ink/45">The Zenerlink Business dashboard. Names and figures are an illustration.</p>
       </section>
 
