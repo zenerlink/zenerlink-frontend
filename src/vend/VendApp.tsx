@@ -1261,7 +1261,7 @@ function BuyPage({
                 {isUsername ? 'Type their Zenerlink Tag. You won\u2019t see their meter number.' : 'We confirm the account name with your DisCo before you pay.'}
               </p>
             )}
-            {meter?.message ? <p className="mt-1 text-xs text-yellow-300/90">{meter.message}</p> : null}
+            {meter?.message ? <p className="mt-1 text-xs text-zener-warn">{meter.message}</p> : null}
           </Field>
 
           <Field label="Amount" hint={`Min ${formatCurrency(minNaira)}`} tour="amount">
@@ -1375,7 +1375,7 @@ function BuyPage({
                 sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
               />
               {walletKobo !== null && amountOk && nairaToKobo(total) > walletKobo ? (
-                <p className="mt-2 text-sm text-yellow-300/90">
+                <p className="mt-2 text-sm text-zener-warn">
                   Fund your wallet before the first date.{' '}
                   <button type="button" onClick={() => nav('/wallet')} className="font-semibold text-zener-gold hover:underline">Fund wallet</button>
                 </p>
@@ -1398,7 +1398,7 @@ function BuyPage({
                 />
               </div>
               {walletShort ? (
-                <p className="mt-2 text-sm text-yellow-300/90">
+                <p className="mt-2 text-sm text-zener-warn">
                   Your wallet balance is too low.{' '}
                   <button type="button" onClick={() => nav('/wallet')} className="font-semibold text-zener-gold hover:underline">Fund wallet</button>
                 </p>
@@ -1590,7 +1590,7 @@ function AutoBuyCard({ schedules, onChange }: { schedules: Schedule[]; onChange:
               <span className="shrink-0 text-right font-semibold">{naira(sc.amount_kobo)}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
-              <span className={sc.active && sc.last_status === 'waiting_funds' ? 'text-yellow-300/90' : sc.active ? 'text-zener-gold' : 'text-white/35'}>
+              <span className={sc.active && sc.last_status === 'waiting_funds' ? 'text-zener-warn' : sc.active ? 'text-zener-gold' : 'text-white/35'}>
                 {!sc.active && sc.frequency === 'once' && sc.last_status === 'bought'
                   ? 'Done'
                   : !sc.active
@@ -1640,7 +1640,7 @@ function AutoBuyCard({ schedules, onChange }: { schedules: Schedule[]; onChange:
 
 const REQUEST_STATUS: Record<PaymentRequest['status'], [string, string]> = {
   open: ['Waiting', 'text-zener-gold'],
-  paying: ['Being paid', 'text-yellow-300/90'],
+  paying: ['Being paid', 'text-zener-warn'],
   paid: ['Paid', 'text-zener-success'],
   cancelled: ['Cancelled', 'text-white/35'],
   expired: ['Expired', 'text-white/35'],
@@ -1939,7 +1939,7 @@ function PayRequestPage({ code }: { code: string }) {
               <MethodOption active={method === 'wallet'} onClick={() => setMethod('wallet')} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
             </div>
             {short ? (
-              <p className="mt-2 text-sm text-yellow-300/90">
+              <p className="mt-2 text-sm text-zener-warn">
                 Your wallet balance is too low.{' '}
                 <button type="button" onClick={() => nav('/wallet')} className="font-semibold text-zener-gold hover:underline">
                   Fund wallet
@@ -1974,8 +1974,8 @@ const AIRTIME_QUICK = [100, 200, 500, 1000];
 
 const BILL_STATUS: Record<Bill['status'], [string, string]> = {
   successful: ['Successful', 'text-zener-success'],
-  processing: ['Processing', 'text-yellow-300/90'],
-  needs_review: ['Delayed', 'text-yellow-300/90'],
+  processing: ['Processing', 'text-zener-warn'],
+  needs_review: ['Delayed', 'text-zener-warn'],
   refunded: ['Refunded', 'text-white/50'],
 };
 
@@ -2165,7 +2165,7 @@ function BillsPage({ kind }: { kind: 'phone' | 'cable' }) {
                     ? 'border-zener-success/30 bg-zener-success/[0.06]'
                     : result.status === 'refunded'
                       ? 'border-white/[0.08]'
-                      : 'border-yellow-300/20 bg-yellow-300/[0.04]'
+                      : 'border-zener-warn/25 bg-zener-warn/[0.05]'
                 }`}
               >
                 <p className="flex items-center gap-2 text-base font-semibold">
@@ -2186,7 +2186,7 @@ function BillsPage({ kind }: { kind: 'phone' | 'cable' }) {
                 <SummaryRow label="Reference" value={result.id.slice(0, 8).toUpperCase()} />
                 <SummaryRow label="Amount" value={naira(result.amount_kobo)} strong />
               </dl>
-              {result.sandbox ? <p className="text-xs text-yellow-300/80">Test mode: nothing was sent to the network.</p> : null}
+              {result.sandbox ? <p className="text-xs text-zener-warn">Test mode: nothing was sent to the network.</p> : null}
               <button
                 type="button"
                 onClick={again}
@@ -2233,7 +2233,7 @@ function BillsPage({ kind }: { kind: 'phone' | 'cable' }) {
                     <p className="mt-2 text-xs text-white/35">We confirm the name on the card before you pay.</p>
                   )
                 ) : lookup.error ? (
-                  <p className="mt-2 text-xs text-yellow-300/90">{lookup.error}</p>
+                  <p className="mt-2 text-xs text-zener-warn">{lookup.error}</p>
                 ) : null}
               </Field>
 
@@ -2297,7 +2297,7 @@ function BillsPage({ kind }: { kind: 'phone' | 'cable' }) {
               <Field label="Pay with">
                 <MethodOption active onClick={() => undefined} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
                 {short ? (
-                  <p className="mt-2 text-sm text-yellow-300/90">
+                  <p className="mt-2 text-sm text-zener-warn">
                     Your wallet balance is too low.{' '}
                     <button type="button" onClick={() => nav('/wallet')} className="font-semibold text-zener-gold hover:underline">
                       Fund wallet
@@ -2448,7 +2448,7 @@ const STATUS: Record<string, [string, string]> = {
   delivered: ['Successful', 'bg-zener-success/10 text-zener-success'],
   refunded: ['Refunded', 'bg-white/[0.06] text-white/55'],
   payment_failed: ['Not paid', 'bg-white/[0.06] text-white/45'],
-  needs_review: ['Delayed', 'bg-yellow-400/10 text-yellow-300'],
+  needs_review: ['Delayed', 'bg-zener-warn/10 text-zener-warn'],
   // The customer's answer to "did the token load?"
   used: ['Used', 'bg-white/[0.06] text-white/55'],
   not_loaded: ["Didn't load", 'bg-zener-danger/10 text-zener-danger'],
@@ -4381,7 +4381,7 @@ function OrderView({
         />
       ) : null}
       {sharing ? <ShareTokenDialog order={order} onClose={() => setSharing(false)} /> : null}
-      {order.sandbox ? <p className="text-center text-xs text-yellow-300/80">Test mode: this token is not valid on a real meter.</p> : null}
+      {order.sandbox ? <p className="text-center text-xs text-zener-warn">Test mode: this token is not valid on a real meter.</p> : null}
     </div>
   );
 }

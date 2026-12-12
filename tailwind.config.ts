@@ -23,6 +23,7 @@ export default {
           border: v('--zener-border'),
           success: v('--zener-success'),
           danger: v('--zener-danger'),
+          warn: v('--zener-warn'), // yellow on dark, deep amber on light
         },
       },
       boxShadow: {

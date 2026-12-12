@@ -181,10 +181,13 @@ function Welcome({ onTour, onSkip }: { onTour: () => void; onSkip: () => void })
   return (
     <Backdrop onClose={onSkip}>
       <div className={`${sheet} max-w-sm px-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-8 text-center sm:pb-7`}>
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-zener-gold/15">
-          <img src={boltMark} alt="" className="h-7 w-7" />
-        </span>
-        <h2 className="mt-5 text-xl font-bold">Let’s take a quick tour</h2>
+        {/* The bolt alone, in the brand gold (a mask, so it follows the theme). */}
+        <span
+          aria-hidden="true"
+          className="mx-auto block h-12 w-9 bg-zener-gold"
+          style={{ WebkitMaskImage: `url("${boltMark}")`, maskImage: `url("${boltMark}")`, WebkitMaskSize: 'contain', maskSize: 'contain', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center' }}
+        />
+        <h2 className="mt-4 text-xl font-bold">Let’s take a quick tour</h2>
         <p className="mt-2 text-sm text-white/55">It takes less than a minute, and you can skip any time.</p>
         <button type="button" onClick={onTour} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110">
           Take the tour <ArrowRight size={16} />
@@ -204,9 +207,7 @@ function NewsModal({ update, more, onClose, onTour, onMore }: { update: ProductU
       <div className={`${sheet} flex max-h-[88vh] max-w-xl flex-col overflow-hidden`}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-7">
           <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white/45">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-zener-gold/15 text-zener-gold">
-              <Sparkles size={17} />
-            </span>
+            <Sparkles size={18} className="text-zener-gold" />
             What’s new · {updateDate(update.published_at)}
           </p>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/[0.06] hover:text-white">
@@ -396,9 +397,7 @@ export function WhatsNewPage({ nav }: { nav: (to: string) => void }) {
     <div className="mx-auto max-w-3xl space-y-8">
       <section className={`${card} p-6 sm:p-7`}>
         <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white/45">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-zener-gold/15 text-zener-gold">
-            <Sparkles size={17} />
-          </span>
+          <Sparkles size={18} className="text-zener-gold" />
           What’s new
         </p>
         <h1 className="mt-4 text-2xl font-bold">What’s new</h1>

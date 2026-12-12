@@ -167,7 +167,7 @@ function ContactCard({
 }
 
 const STATUS: Record<Ticket['status'], [string, string]> = {
-  open: ['Waiting for us', 'text-yellow-300/90'],
+  open: ['Waiting for us', 'text-zener-warn'],
   in_progress: ['We’re on it', 'text-zener-gold'],
   resolved: ['Answered', 'text-zener-success'],
   closed: ['Closed', 'text-white/40'],

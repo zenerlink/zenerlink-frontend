@@ -26,6 +26,7 @@
   --zener-border: 34 34 34;
   --zener-success: 13 240 32;
   --zener-danger: 255 90 90;
+  --zener-warn: 250 204 21;
   --zener-text: 255 255 255;
   --zener-muted: 140 140 140;
   --zl-white: 255 255 255;
@@ -48,6 +49,7 @@
     --zener-border: 229 229 229;
     --zener-success: 21 128 61;
     --zener-danger: 200 30 30;
+    --zener-warn: 161 98 7;
     --zener-text: 17 17 17;
     --zener-muted: 100 100 100;
     --zl-white: 17 17 17;
@@ -70,6 +72,7 @@
   --zener-border: 34 34 34;
   --zener-success: 13 240 32;
   --zener-danger: 255 90 90;
+  --zener-warn: 250 204 21;
   --zener-text: 255 255 255;
   --zener-muted: 140 140 140;
   --zl-white: 255 255 255;
