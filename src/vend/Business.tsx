@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Building2, Check, ChevronDown, Clock, Eye, EyeOff, LifeBuoy, Loader2, Lock, LogOut, Menu, MessageSquareText, Receipt, Smartphone, Store, TrendingUp, UserRound, Users, Wallet, X, XCircle, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Clock, Eye, EyeOff, Loader2, Lock, LogOut, Receipt, TrendingUp, Users, Wallet, XCircle, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { discoLogo } from '../assets/discos';
 import { ApiError, api, business, type BusinessApplication, type User } from '../lib/api';
 import { SLOGAN, applyPageSeo } from '../seo/site';
 import { BUSINESS, BUSINESS_FAQS, BUSINESS_FEATURES, BUSINESS_FOR, BUSINESS_HERO, BUSINESS_STEPS, BUSINESS_TYPES, BUSINESS_URL, NIGERIAN_STATES } from '../seo/business';
-import { BUSINESS_MENU } from './Landing';
 import { Wordmark } from './kit';
 import type { Nav } from './links';
 
@@ -16,150 +15,122 @@ import type { Nav } from './links';
 
 export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
   useEffect(() => applyPageSeo(BUSINESS), []);
-  // Fixed light colours (ink on paper): this page is light whatever the
-  // device theme, so it avoids the theme-following "white" colour.
-  const gold = 'inline-flex h-12 items-center gap-2 rounded-xl bg-zener-gold px-6 text-[15px] font-bold text-paper shadow-sm transition hover:brightness-110';
-  const outline = 'inline-flex h-12 items-center gap-2 rounded-xl border border-ink/[0.12] bg-paper px-6 text-[15px] font-bold text-ink transition hover:border-ink/35';
+  // Minimal and light whatever the device theme: fixed ink on paper, black
+  // pill buttons, one grey band and one black card.
+  const pill = 'inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-paper transition hover:bg-ink/85';
+  const pillLight = 'inline-flex h-12 items-center gap-2 rounded-full border border-ink/15 bg-paper px-6 text-[15px] font-semibold text-ink transition hover:border-ink/40';
   return (
     <div className="min-h-screen bg-paper text-ink [color-scheme:light]">
       <LightNav nav={nav} signedIn={signedIn} />
 
-      {/* Hero: the pitch, then the agent dashboard. */}
-      <section className="overflow-hidden bg-gradient-to-b from-[#fbf3e6] to-[#fdfaf4]">
-        <div className="mx-auto max-w-6xl px-5 pb-20 pt-32 sm:px-8 lg:pb-24 lg:pt-40">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink/[0.1] bg-paper px-3.5 py-1.5 text-[13px] font-semibold text-ink/80">
-              <Store size={14} className="text-zener-gold" /> Zenerlink Business
-            </span>
-            <h1 className="mt-6 text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[58px] lg:text-[68px]">{BUSINESS_HERO.heading}</h1>
-            <p className="mx-auto mt-6 max-w-xl text-[17px] leading-7 text-ink/60">{BUSINESS_HERO.body}</p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <a href={`${BUSINESS_URL}/signup`} className={gold}>
-                Become an agent <ArrowRight size={17} />
-              </a>
-              <a href={`${BUSINESS_URL}/login`} className={outline}>
-                Agent sign in
-              </a>
-            </div>
-            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] text-ink/65">
-              {['Free to join', 'Every DisCo', 'Tokens by SMS', 'Works in your browser'].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check size={15} className="text-zener-gold" /> {t}
-                </li>
-              ))}
-            </ul>
+      <section className="border-b border-ink/[0.08]">
+        <div className="mx-auto max-w-6xl px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-14">
+          <p className="text-[14px] text-ink/50">
+            <a href="/" onClick={(e) => (e.preventDefault(), nav('/'))} className="hover:text-ink">
+              Zenerlink
+            </a>
+            <span className="mx-2">/</span>
+            <span className="text-ink">Business</span>
+          </p>
+          <h1 className="mt-8 max-w-3xl text-[40px] font-bold leading-[1.05] tracking-tight sm:text-[56px]">{BUSINESS_HERO.heading}</h1>
+          <p className="mt-5 max-w-2xl text-[17px] leading-7 text-ink/60">{BUSINESS_HERO.body}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a href={`${BUSINESS_URL}/signup`} className={pill}>
+              Become an agent
+            </a>
+            <a href={`${BUSINESS_URL}/login`} className={pillLight}>
+              Agent sign in
+            </a>
           </div>
+          <p className="mt-6 text-[14px] text-ink/45">Free to join · Every DisCo · Tokens by SMS · Works in your browser</p>
+        </div>
+      </section>
+
+      <section className="bg-[#fafafa]">
+        <div className="mx-auto max-w-6xl space-y-6 px-5 py-14 sm:px-8 sm:py-16">
           <DashboardPreview />
-        </div>
-      </section>
 
-      {/* Who it's for */}
-      <section className="border-y border-ink/[0.06] bg-paper">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 sm:px-8 lg:grid-cols-4">
-          {WHO.map(([Icon, t, d]) => (
-            <div key={t} className="flex items-start gap-3 py-7 pr-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbf3e6] text-zener-gold">
-                <Icon size={19} />
-              </span>
-              <span>
-                <span className="block text-[15px] font-semibold">{t}</span>
-                <span className="mt-0.5 block text-[13px] leading-5 text-ink/55">{d}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section>
-        <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
-          <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-zener-gold">How it works</p>
-          <h2 className="mt-3 max-w-xl text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[42px]">Start selling in three steps.</h2>
-          <ol className="mt-12 grid gap-5 md:grid-cols-3">
+          <div className="grid gap-8 rounded-3xl bg-ink p-8 text-paper sm:p-10 md:grid-cols-3 md:gap-10">
             {BUSINESS_STEPS.map(([t, d], i) => (
-              <li key={t} className="rounded-2xl border border-ink/[0.07] bg-[#fdfaf4] p-7">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-[15px] font-bold text-paper">{i + 1}</span>
-                <p className="mt-5 text-[19px] font-semibold">{t}</p>
-                <p className="mt-2 text-[15px] leading-7 text-ink/60">{d}</p>
-              </li>
+              <div key={t}>
+                <p className="text-[22px] font-bold">
+                  {i + 1}. {t}
+                </p>
+                <p className="mt-3 text-[15px] leading-7 text-paper/65">{d}</p>
+              </div>
             ))}
-          </ol>
-        </div>
-      </section>
+          </div>
 
-      {/* What agents get */}
-      <section className="bg-[#fdfaf4]">
-        <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
-          <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-zener-gold">What you get</p>
-          <h2 className="mt-3 max-w-xl text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[42px]">Everything you need to serve customers fast.</h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {BUSINESS_FEATURES.map(([t, d], i) => {
-              const Icon = FEATURE_ICONS[i] ?? Zap;
-              return (
-                <div key={t} className="rounded-2xl border border-ink/[0.07] bg-paper p-6">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#fbf3e6] text-zener-gold">
-                    <Icon size={20} />
-                  </span>
-                  <p className="mt-5 text-[17px] font-semibold">{t}</p>
-                  <p className="mt-1.5 text-[15px] leading-6 text-ink/60">{d}</p>
+          <div className="rounded-3xl bg-[#f3f3f3] p-8 sm:p-10">
+            <h2 className="text-[26px] font-bold tracking-tight sm:text-[30px]">Who it’s for</h2>
+            <div className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+              {WHO.map(([t, d]) => (
+                <div key={t}>
+                  <p className="text-[16px] font-semibold">{t}</p>
+                  <p className="mt-1.5 text-[14px] leading-6 text-ink/55">{d}</p>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* What you need */}
-      <section>
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2 lg:gap-20">
+      <section className="border-t border-ink/[0.08]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+          <h2 className="max-w-sm text-[30px] font-bold leading-[1.1] tracking-tight sm:text-[38px]">What you get</h2>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {BUSINESS_FEATURES.map(([t, d]) => (
+              <div key={t}>
+                <dt className="text-[17px] font-semibold">{t}</dt>
+                <dd className="mt-1.5 text-[15px] leading-6 text-ink/60">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="border-t border-ink/[0.08]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
           <div>
-            <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-zener-gold">Getting started</p>
-            <h2 className="mt-3 max-w-md text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[42px]">What you need to start.</h2>
-            <p className="mt-5 max-w-md text-[16px] leading-7 text-ink/60">No machine to buy and no shop fit-out. If you can use a banking app, you can sell electricity with Zenerlink.</p>
+            <h2 className="max-w-sm text-[30px] font-bold leading-[1.1] tracking-tight sm:text-[38px]">What you need to start</h2>
+            <p className="mt-4 max-w-sm text-[16px] leading-7 text-ink/60">No machine to buy. If you can use a banking app, you can sell electricity with Zenerlink.</p>
           </div>
-          <ul className="divide-y divide-ink/[0.07] rounded-2xl border border-ink/[0.07]">
+          <ul className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
             {NEEDS.map(([t, d]) => (
-              <li key={t} className="flex items-start gap-4 p-5">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-zener-gold text-paper">
-                  <Check size={14} strokeWidth={3} />
-                </span>
-                <span>
-                  <span className="block text-[16px] font-semibold">{t}</span>
-                  <span className="mt-0.5 block text-[14px] text-ink/55">{d}</span>
-                </span>
+              <li key={t} className="flex flex-col gap-1 py-5 sm:flex-row sm:gap-8">
+                <span className="text-[16px] font-semibold sm:w-64 sm:shrink-0">{t}</span>
+                <span className="text-[15px] text-ink/55">{d}</span>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* Questions */}
-      <section className="bg-[#fdfaf4]">
-        <div className="mx-auto max-w-3xl px-5 py-24 sm:px-8">
-          <h2 className="text-[30px] font-bold tracking-tight sm:text-[38px]">Questions agents ask</h2>
-          <div className="mt-8 space-y-3">
-            {BUSINESS_FAQS.map(([q, a]) => (
-              <details key={q} className="group rounded-2xl border border-ink/[0.07] bg-paper px-5 py-4">
+      <section className="border-t border-ink/[0.08]">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
+          <h2 className="max-w-sm text-[30px] font-bold leading-[1.1] tracking-tight sm:text-[38px]">Questions</h2>
+          <div className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
+            {BUSINESS_FAQS.map(([q, ans]) => (
+              <details key={q} className="group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold">
                   {q}
                   <ChevronDown size={17} className="shrink-0 text-ink/40 transition group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 text-[15px] leading-7 text-ink/60">{a}</p>
+                <p className="mt-3 text-[15px] leading-7 text-ink/60">{ans}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Closing call */}
-      <section className="px-5 py-20 sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 rounded-3xl bg-ink px-8 py-14 text-paper sm:px-12 md:flex-row md:items-center md:justify-between">
+      <section className="px-5 pb-20 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-3xl bg-ink px-8 py-12 text-paper sm:px-10 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="max-w-xl text-[32px] font-bold leading-[1.1] tracking-tight sm:text-[40px]">Turn your shop or POS into an electricity point.</h2>
-            <p className="mt-3 text-[16px] text-paper/60">Free to join. We’re onboarding our first agents now.</p>
+            <h2 className="text-[28px] font-bold leading-tight tracking-tight sm:text-[34px]">Start selling electricity.</h2>
+            <p className="mt-2 text-[15px] text-paper/60">Free to join. We’re onboarding our first agents now.</p>
           </div>
-          <a href={`${BUSINESS_URL}/signup`} className={gold}>
-            Become an agent <ArrowRight size={17} />
+          <a href={`${BUSINESS_URL}/signup`} className="inline-flex h-12 items-center rounded-full bg-paper px-6 text-[15px] font-semibold text-ink transition hover:bg-paper/90">
+            Become an agent
           </a>
         </div>
       </section>
@@ -169,14 +140,12 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
   );
 }
 
-const WHO: [LucideIcon, string, string][] = [
-  [Smartphone, 'POS operators', 'Add electricity to the services you already offer.'],
-  [Store, 'Shops and supermarkets', 'Bring customers in every time their light runs low.'],
-  [Zap, 'Electricity vendors', 'Every DisCo, no float spread across many apps.'],
-  [Building2, 'Estate offices', 'Sell tokens to residents from your office.'],
-];
-
-const FEATURE_ICONS: LucideIcon[] = [Zap, BadgeCheck, MessageSquareText, TrendingUp, Receipt, LifeBuoy];
+const WHO: [string, string][] = [
+  ['POS operators', 'Add electricity to the services you already offer.'],
+  ['Shops and supermarkets', 'Bring customers in every time their light runs low.'],
+  ['Electricity vendors', 'Every DisCo, without your float spread across many apps.'],
+  ['Estate offices', 'Sell tokens to residents from your office.'],
+]
 
 const NEEDS: [string, string][] = [
   ['A phone or laptop', 'Sell from the browser. No POS machine needed.'],
@@ -202,16 +171,16 @@ function DashboardPreview() {
     ['AEDC', '9530 0492 0237', 'GRACE EZE', '₦20,000'],
   ];
   return (
-    <div className="mx-auto mt-16 max-w-5xl">
-      <div className="overflow-hidden rounded-2xl border border-ink/[0.08] bg-paper shadow-[0_40px_100px_-30px_rgba(60,40,10,0.35)]">
+    <div>
+      <div className="overflow-hidden rounded-3xl border border-ink/[0.08] bg-paper">
         {/* Window bar */}
-        <div className="flex items-center gap-3 border-b border-ink/[0.07] bg-[#f6f3ee] px-4 py-2.5">
+        <div className="flex items-center gap-3 border-b border-ink/[0.07] bg-ink/[0.03] px-4 py-2.5">
           <span className="flex gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
             <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
           </span>
-          <span className="mx-auto flex items-center gap-1.5 rounded-md bg-paper px-3 py-1 text-[11px] text-ink/50">
+          <span className="mx-auto flex items-center gap-1.5 rounded-md border border-ink/[0.07] bg-paper px-3 py-1 text-[11px] text-ink/50">
             <Lock size={10} /> business.zenerlink.ng
           </span>
         </div>
@@ -222,7 +191,7 @@ function DashboardPreview() {
               ZENERLINK <span className="font-mono text-[9px] tracking-[0.15em] text-zener-gold">BIZ</span>
             </p>
             {nav.map(([Icon, l, on]) => (
-              <p key={l} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ${on ? 'bg-[#fbf3e6] text-zener-gold' : 'text-ink/55'}`}>
+              <p key={l} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ${on ? 'bg-ink/[0.05] text-ink' : 'text-ink/50'}`}>
                 <Icon size={14} /> {l}
               </p>
             ))}
@@ -319,98 +288,29 @@ function DashboardPreview() {
   );
 }
 
-// The site menu in light colours, with the same Business dropdown.
+// The header: a plain white bar, like the rest of the minimal page.
 function LightNav({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
-  const [menu, setMenu] = useState(false);
-  const [biz, setBiz] = useState(false);
   const go = (to: string) => (e: React.MouseEvent) => {
-    setMenu(false);
-    setBiz(false);
-    if (to.startsWith('/#')) return;
     e.preventDefault();
     nav(to);
   };
-  const links: [string, string][] = [
-    ['/#buy', 'Buy electricity'],
-    ['/#how', 'How it works'],
-  ];
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
-      <div className="mx-auto max-w-6xl rounded-xl border border-ink/[0.08] bg-paper/85 shadow-sm backdrop-blur-xl">
-        <div className="flex h-14 items-center justify-between gap-6 pl-5 pr-2 sm:h-16 sm:pl-6">
-          <div className="flex items-center gap-9">
-            <a href="/" onClick={go('/')} className="text-[16px] font-black tracking-[0.34em] text-ink">
-              <Wordmark name="Zenerlink" />
-            </a>
-            <nav className="hidden items-center gap-0.5 lg:flex">
-              {links.map(([to, label]) => (
-                <a key={to} href={to} className="rounded-md px-3 py-2 text-[14px] font-medium text-ink/65 transition hover:text-ink">
-                  {label}
-                </a>
-              ))}
-              <div className="relative" onMouseLeave={() => setBiz(false)}>
-                <button
-                  type="button"
-                  onClick={() => setBiz((o) => !o)}
-                  onMouseEnter={() => setBiz(true)}
-                  aria-expanded={biz}
-                  className="flex items-center gap-1 rounded-md px-3 py-2 text-[14px] font-medium text-ink transition"
-                >
-                  Business <ChevronDown size={14} className={`transition ${biz ? 'rotate-180' : ''}`} />
-                </button>
-                {biz ? (
-                  <div className="absolute left-0 top-full pt-2">
-                    <div className="w-80 overflow-hidden rounded-xl border border-ink/[0.08] bg-paper p-1.5 shadow-xl">
-                      {BUSINESS_MENU.map((m) => (
-                        <a key={m.to} href={m.to} onClick={go(m.to)} className="block rounded-lg px-3.5 py-3 transition hover:bg-ink/[0.04]">
-                          <span className="block text-[14px] font-semibold text-ink">{m.title}</span>
-                          <span className="mt-0.5 block text-[13px] leading-5 text-ink/55">{m.body}</span>
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-              <a href="/#faq" className="rounded-md px-3 py-2 text-[14px] font-medium text-ink/65 transition hover:text-ink">
-                Support
-              </a>
-            </nav>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={signedIn ? '/' : '/login'}
-              onClick={go(signedIn ? '/' : '/login')}
-              aria-label={signedIn ? 'Your account' : 'Sign in'}
-              className="grid h-10 w-10 place-items-center rounded-full bg-ink/[0.06] text-ink/75 transition hover:bg-ink/[0.12] hover:text-ink"
-            >
-              <UserRound size={18} strokeWidth={1.6} />
-            </a>
-            <button
-              type="button"
-              onClick={() => setMenu((o) => !o)}
-              aria-label="Menu"
-              className="grid h-10 w-10 place-items-center rounded-full bg-ink/[0.06] text-ink/75 lg:hidden"
-            >
-              {menu ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
-        </div>
-        {menu ? (
-          <nav className="border-t border-ink/[0.08] px-5 pb-5 lg:hidden">
-            {[...links, ['/#faq', 'Support'] as [string, string]].map(([to, label]) => (
-              <a key={to} href={to} onClick={() => setMenu(false)} className="block border-b border-ink/[0.06] py-4 text-[16px] font-medium text-ink/80">
-                {label}
-              </a>
-            ))}
-            <p className="pb-1 pt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/45">Business</p>
-            {BUSINESS_MENU.map((m) => (
-              <a key={m.to} href={m.to} onClick={go(m.to)} className="block border-b border-ink/[0.06] py-3.5">
-                <span className="block text-[16px] font-medium text-ink/85">{m.title}</span>
-                <span className="mt-0.5 block text-[13px] text-ink/55">{m.body}</span>
-              </a>
-            ))}
-          </nav>
-        ) : null}
+    <header className="sticky top-0 z-40 border-b border-ink/[0.08] bg-paper/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:h-[72px] sm:px-8">
+        <a href="/" onClick={go('/')} className="shrink-0 text-[13px] font-black tracking-[0.24em] text-ink sm:text-[16px] sm:tracking-[0.3em]">
+          <Wordmark name="Zenerlink" />
+        </a>
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <a href="/" onClick={go('/')} className="hidden rounded-full px-4 py-2 text-[15px] text-ink/75 hover:text-ink sm:inline">
+            {signedIn ? 'My account' : 'Buy electricity'}
+          </a>
+          <a href={`${BUSINESS_URL}/login`} className="whitespace-nowrap rounded-full px-2.5 py-2 text-[14px] text-ink/75 hover:text-ink sm:px-4 sm:text-[15px]">
+            Sign in
+          </a>
+          <a href={`${BUSINESS_URL}/signup`} className="whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper hover:bg-ink/85 sm:px-5 sm:text-[15px]">
+            Become an agent
+          </a>
+        </nav>
       </div>
     </header>
   );
@@ -432,7 +332,7 @@ function LightFooter({ nav }: { nav: Nav }) {
     </a>
   );
   return (
-    <footer className="border-t border-ink/[0.08] bg-[#faf7f2]">
+    <footer className="border-t border-ink/[0.08]">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 text-[13px] text-ink/55 sm:px-8 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[14px] font-black tracking-[0.34em] text-ink">
