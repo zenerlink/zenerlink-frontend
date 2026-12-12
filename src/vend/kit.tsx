@@ -23,9 +23,10 @@ export const actionBtn =
 export const inputCls =
   'h-12 w-full rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-[15px] text-white outline-none transition placeholder:text-white/25 focus:border-zener-gold/70 focus:bg-white/[0.05] focus:ring-4 focus:ring-zener-gold/10';
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+// tour: a data-tour spot the guided tour and What's new can highlight.
+export function Field({ label, hint, tour, children }: { label: string; hint?: string; tour?: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div data-tour={tour}>
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-sm font-medium text-white/70">{label}</span>
         {hint ? <span className="text-xs text-white/35">{hint}</span> : null}

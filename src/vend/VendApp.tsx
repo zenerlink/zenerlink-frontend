@@ -25,6 +25,7 @@ import {
   QrCode,
   Share2,
   ShieldCheck,
+  Sparkles,
   Smartphone,
   X,
   Receipt,
@@ -44,6 +45,7 @@ import { DiscoLogo, DiscoPicker, ErrorBox, Field, PageTitle, Pill, rowInput, tex
 import { MissingPaymentDialog, WithdrawCard } from './money';
 import { PeriodicFeedback, PurchaseFeedback } from './feedback';
 import { TokenCheck } from './tokencheck';
+import { TourHost, WhatsNewPage, useUnseenUpdates } from './tour';
 import { IdentityCard } from './identity';
 import { VendProgress } from './progress';
 import { EmailsField, sentLabel } from './emails';
@@ -232,6 +234,8 @@ export default function VendRoot() {
 
     ) : p.startsWith('/help') || p.startsWith('/contact') ? (
       <HelpPage user={user} />
+    ) : p.startsWith('/whats-new') ? (
+      <WhatsNewPage nav={nav} />
     ) : p.startsWith('/staff') && isStaff(user.role) ? (
       <StaffPage role={user.role} />
     ) : p.startsWith('/airtime') ? (
@@ -253,6 +257,7 @@ export default function VendRoot() {
         {p.startsWith('/help') || p.startsWith('/contact') || isStaff(user.role) ? null : <SupportBubble />}
         <ConfirmHost />
         <PeriodicFeedback />
+        {isStaff(user.role) ? null : <TourHost path={p} nav={nav} />}
       </Acct.Provider>
     );
   }
@@ -345,6 +350,7 @@ const NAV: [string, string, (p: { size?: number }) => React.ReactNode][] = [
   ['/units', 'Saved units', BatteryCharging],
   ['/settings', 'Settings', Settings],
   ['/help', 'Help & contact', LifeBuoy],
+  ['/whats-new', 'What’s new', Sparkles],
 ];
 
 // The Zenerlink mark as a nav icon, tinted with the text colour like the other icons.
@@ -382,6 +388,7 @@ const isActive = (path: string, to: string) =>
 function Shell({ children }: { children: React.ReactNode }) {
   const brand = useBrand();
   const { user, nav, path, walletKobo, signOut } = useAcct();
+  const unseenUpdates = useUnseenUpdates();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -413,6 +420,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1.5 sm:gap-3">
             <a
               {...link('/wallet')}
+              data-tour="wallet"
               className="flex items-center gap-1.5 rounded-full border border-white/[0.09] py-1.5 pl-2.5 pr-1.5 text-[13px] font-semibold hover:border-white/25 sm:gap-2 sm:pl-3"
             >
               <Wallet size={15} className="hidden text-zener-gold min-[380px]:block" />
@@ -448,6 +456,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                     <a {...link('/staff')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Staff</a>
                   ) : null}
                   <a {...link('/help')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Help</a>
+                  <a {...link('/whats-new')} className="flex items-center justify-between px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">
+                    What’s new {unseenUpdates > 0 ? <span className="h-2 w-2 rounded-full bg-zener-gold" aria-label="New" /> : null}
+                  </a>
                   <button
                     type="button"
                     onClick={() => void signOut()}
@@ -464,7 +475,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-10 px-4 py-6 sm:px-6 lg:py-10">
         <aside className="hidden w-56 shrink-0 lg:block">
-          <nav className="sticky top-24 space-y-1">
+          <nav className="sticky top-24 space-y-1" data-tour="menu">
             {NAV.map(([to, label, Icon]) => (
               <a
                 key={to}
@@ -474,6 +485,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon size={17} /> {label}
+                {to === '/whats-new' && unseenUpdates > 0 ? <span className="ml-auto h-2 w-2 rounded-full bg-zener-gold" aria-label="New" /> : null}
               </a>
             ))}
             <p className="px-3.5 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-white/30">More</p>
@@ -516,6 +528,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Mobile: an app-style bottom bar, Buy first. */}
       <nav
         aria-label="Main"
+        data-tour="menu"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[rgb(var(--zener-background))]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {MOBILE_NAV.map(([to, label, Icon]) => {
@@ -606,6 +619,7 @@ function NotificationBell() {
         type="button"
         onClick={toggle}
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        data-tour="notifications"
         aria-expanded={open}
         className="relative grid h-9 w-9 place-items-center rounded-full border border-white/[0.09] text-white/70 transition hover:border-white/25 hover:text-white"
       >
@@ -1120,7 +1134,7 @@ function BuyPage({
             />
           ) : null}
           {saved.length ? (
-            <div>
+            <div data-tour="saved-meters">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-semibold text-white/70">Saved meters</span>
                 <span className="flex gap-4">
@@ -1188,7 +1202,7 @@ function BuyPage({
             </Field>
           </div>
 
-          <Field label="Meter number or Zenerlink Tag">
+          <Field label="Meter number or Zenerlink Tag" tour="meter-number">
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
@@ -1250,7 +1264,7 @@ function BuyPage({
             {meter?.message ? <p className="mt-1 text-xs text-yellow-300/90">{meter.message}</p> : null}
           </Field>
 
-          <Field label="Amount" hint={`Min ${formatCurrency(minNaira)}`}>
+          <Field label="Amount" hint={`Min ${formatCurrency(minNaira)}`} tour="amount">
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-white/40">₦</span>
               <input
@@ -1293,7 +1307,7 @@ function BuyPage({
             ) : null}
           </Field>
 
-          <Field label="When">
+          <Field label="When" tour="when">
             <select value={repeat} onChange={(e) => setRepeat(e.target.value as 'now' | Frequency)} className={inputCls}>
               <option value="now" className="bg-zener-surface">Buy now</option>
               <option value="once" className="bg-zener-surface">Later, on a date and time</option>
@@ -1353,7 +1367,7 @@ function BuyPage({
           </Field>
 
           {repeating ? (
-            <Field label="Pay with">
+            <Field label="Pay with" tour="pay-with">
               <MethodOption
                 active
                 onClick={() => undefined}
@@ -1368,7 +1382,7 @@ function BuyPage({
               ) : null}
             </Field>
           ) : (
-            <Field label="Pay with">
+            <Field label="Pay with" tour="pay-with">
               <div className="grid gap-2 sm:grid-cols-2">
                 <MethodOption
                   active={method === 'checkout'}
@@ -1446,7 +1460,7 @@ function BuyPage({
         </div>
 
         <div className="space-y-6">
-          <div className={`${card} p-6`}>
+          <div className={`${card} p-6`} data-tour="order-summary">
             <p className="mb-4 text-xs font-semibold text-white/40">Your order</p>
             <dl className="space-y-3 text-sm">
               <SummaryRow label="DisCo" value={disco?.provider_name} />

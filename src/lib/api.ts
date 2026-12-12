@@ -701,6 +701,16 @@ export type Schedule = {
   last_error: string;
 };
 
+// ---- What's new and the welcome tour ----
+export type UpdateItem = { tag: string; title: string; body: string; target: string };
+export type ProductUpdate = { id: string; title: string; summary: string; items: UpdateItem[]; published_at: string };
+export type UpdatesFeed = { updates: ProductUpdate[]; unseen: ProductUpdate[]; tour_done: boolean };
+export const whatsNew = {
+  feed: () => request<UpdatesFeed>('GET', '/v1/me/updates'),
+  seen: () => request<void>('POST', '/v1/me/updates/seen'),
+  tour: (done: boolean) => request<void>('POST', '/v1/me/tour', { done }),
+};
+
 // ---- Account orders (buy page for signed-in customers) ----
 export const account = {
   order: (

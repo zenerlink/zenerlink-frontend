@@ -597,6 +597,7 @@ export function SupportBubble() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close support chat' : 'Chat with support'}
+        data-tour="chat"
         className="fixed bottom-6 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-zener-gold px-5 text-sm font-bold text-black shadow-xl transition hover:brightness-110 sm:right-6"
       >
         {open ? <X size={20} /> : <Headset size={20} />}
