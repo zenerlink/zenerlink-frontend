@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Building2, Check, ChevronDown, Clock, Eye, EyeOff, LifeBuoy, Loader2, Lock, LogOut, Menu, MessageSquareText, Receipt, Smartphone, Store, TrendingUp, UserRound, X, XCircle, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Building2, Check, ChevronDown, Clock, Eye, EyeOff, LifeBuoy, Loader2, Lock, LogOut, Menu, MessageSquareText, Receipt, Smartphone, Store, TrendingUp, UserRound, Users, Wallet, X, XCircle, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { discoLogo } from '../assets/discos';
 import { ApiError, api, business, type BusinessApplication, type User } from '../lib/api';
@@ -24,16 +24,16 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
     <div className="min-h-screen bg-paper text-ink [color-scheme:light]">
       <LightNav nav={nav} signedIn={signedIn} />
 
-      {/* Hero: the pitch, and the agent app on a phone. */}
-      <section className="bg-gradient-to-b from-[#fbf3e6] to-[#fdfaf4]">
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-32 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:pb-28 lg:pt-40">
-          <div>
+      {/* Hero: the pitch, then the agent dashboard. */}
+      <section className="overflow-hidden bg-gradient-to-b from-[#fbf3e6] to-[#fdfaf4]">
+        <div className="mx-auto max-w-6xl px-5 pb-20 pt-32 sm:px-8 lg:pb-24 lg:pt-40">
+          <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-ink/[0.1] bg-paper px-3.5 py-1.5 text-[13px] font-semibold text-ink/80">
               <Store size={14} className="text-zener-gold" /> Zenerlink Business
             </span>
-            <h1 className="mt-6 max-w-xl text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[58px] lg:text-[64px]">{BUSINESS_HERO.heading}</h1>
-            <p className="mt-6 max-w-lg text-[17px] leading-7 text-ink/60">{BUSINESS_HERO.body}</p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <h1 className="mt-6 text-[42px] font-bold leading-[1.04] tracking-tight sm:text-[58px] lg:text-[68px]">{BUSINESS_HERO.heading}</h1>
+            <p className="mx-auto mt-6 max-w-xl text-[17px] leading-7 text-ink/60">{BUSINESS_HERO.body}</p>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
               <a href={`${BUSINESS_URL}/signup`} className={gold}>
                 Become an agent <ArrowRight size={17} />
               </a>
@@ -41,15 +41,15 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
                 Agent sign in
               </a>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink/65">
-              {['Free to join', 'Every DisCo', 'Tokens by SMS'].map((t) => (
+            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14px] text-ink/65">
+              {['Free to join', 'Every DisCo', 'Tokens by SMS', 'Works in your browser'].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check size={15} className="text-zener-gold" /> {t}
                 </li>
               ))}
             </ul>
           </div>
-          <PhoneDemo />
+          <DashboardPreview />
         </div>
       </section>
 
@@ -185,166 +185,136 @@ const NEEDS: [string, string][] = [
   ['Your BVN or a valid ID', 'We may ask for it before you start selling, to keep everyone safe.'],
 ];
 
-// The agent app on a phone: selling, earnings, receipt, one after another.
-// The figures are an illustration, not quoted rates.
-function PhoneDemo() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = window.setInterval(() => setI((n) => (n + 1) % 3), 4200);
-    return () => window.clearInterval(t);
-  }, []);
-  const screens = [<SellScreen key="sell" />, <EarningsScreen key="earn" />, <ReceiptScreen key="receipt" />];
-  const captions = ['Sell in seconds', 'See what you earn', 'Token sent to your customer'];
-  return (
-    <div className="mx-auto w-full max-w-[330px]">
-      <div className="relative rounded-[44px] bg-ink p-2.5 shadow-[0_30px_80px_-20px_rgba(60,40,10,0.45)]">
-        <div className="absolute left-1/2 top-4 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-ink" />
-        <div className="relative h-[600px] overflow-hidden rounded-[36px] bg-[#fdfaf4]">
-          <div className="flex items-center justify-between px-6 pb-1 pt-4 text-[12px] font-semibold text-ink">
-            <span>9:41</span>
-            <span className="flex items-center gap-1">
-              <span className="h-2 w-3.5 rounded-sm border border-ink/70" />
-            </span>
-          </div>
-          {screens.map((sc, n) => (
-            <div key={n} className={`absolute inset-x-0 bottom-0 top-9 transition-all duration-500 ${n === i ? 'translate-x-0 opacity-100' : n < i ? '-translate-x-8 opacity-0' : 'translate-x-8 opacity-0'}`} aria-hidden={n !== i}>
-              {sc}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-5 flex items-center justify-center gap-3">
-        {captions.map((c, n) => (
-          <button key={c} type="button" onClick={() => setI(n)} aria-label={c} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-7 bg-zener-gold' : 'w-1.5 bg-ink/20'}`} />
-        ))}
-      </div>
-      <p className="mt-2 text-center text-[13px] font-medium text-ink/60">{captions[i]}</p>
-    </div>
-  );
-}
-
-function AppHead({ title }: { title: string }) {
-  return (
-    <div className="flex items-center justify-between px-5 pt-3">
-      <div>
-        <p className="text-[11px] text-ink/45">Ada Ventures · Jahi</p>
-        <p className="text-[17px] font-bold">{title}</p>
-      </div>
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-zener-gold text-[13px] font-bold text-paper">AV</span>
-    </div>
-  );
-}
-
-function SellScreen() {
-  return (
-    <div className="flex h-full flex-col">
-      <AppHead title="Sell electricity" />
-      <div className="mx-5 mt-4 rounded-2xl bg-ink p-4 text-paper">
-        <p className="text-[11px] text-paper/55">Business wallet</p>
-        <p className="mt-0.5 text-[22px] font-bold">₦84,500.00</p>
-        <p className="mt-1 text-[11px] text-paper/55">Earned today ₦640</p>
-      </div>
-      <div className="mx-5 mt-4 space-y-3 rounded-2xl border border-ink/[0.07] bg-paper p-4">
-        <div>
-          <p className="text-[11px] text-ink/45">DisCo</p>
-          <p className="mt-1 flex items-center gap-2 text-[14px] font-semibold">
-            <img src={discoLogo('AEDC')} alt="" className="h-5 w-5 rounded" /> Abuja (AEDC)
-          </p>
-        </div>
-        <div>
-          <p className="text-[11px] text-ink/45">Meter number</p>
-          <p className="mt-1 font-mono text-[14px] font-semibold">0213 2407 5400</p>
-          <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-[#15803d]">
-            <BadgeCheck size={12} /> CHUKWUEMEKA OBI
-          </p>
-        </div>
-        <div>
-          <p className="text-[11px] text-ink/45">Amount</p>
-          <p className="mt-1 text-[14px] font-semibold">₦5,000</p>
-        </div>
-        <div>
-          <p className="text-[11px] text-ink/45">Customer’s phone (for the SMS)</p>
-          <p className="mt-1 text-[14px] font-semibold">0806 555 0142</p>
-        </div>
-      </div>
-      <div className="mx-5 mt-auto mb-6">
-        <div className="flex h-12 items-center justify-center rounded-xl bg-zener-gold text-[14px] font-bold text-paper">Sell ₦5,000</div>
-      </div>
-    </div>
-  );
-}
-
-function EarningsScreen() {
-  const sales: [string, string, string][] = [
-    ['IKEDC · 4501', '₦10,000', '+₦30'],
-    ['AEDC · 5400', '₦5,000', '+₦25'],
-    ['EKEDC · 1189', '₦3,000', '+₦12'],
-    ['AEDC · 0237', '₦20,000', '+₦100'],
+// The agent dashboard (business.zenerlink.ng), drawn in a browser window.
+// Figures are an illustration, not quoted rates.
+function DashboardPreview() {
+  const nav: [LucideIcon, string, boolean][] = [
+    [Zap, 'Sell', true],
+    [Receipt, 'Sales', false],
+    [Wallet, 'Wallet', false],
+    [Users, 'Customers', false],
+    [TrendingUp, 'Earnings', false],
+  ];
+  const sales: [string, string, string, string][] = [
+    ['AEDC', '0213 2407 5400', 'CHUKWUEMEKA OBI', '₦5,000'],
+    ['IKEDC', '4501 9920 1187', 'FOLAKE ADEYEMI', '₦10,000'],
+    ['EKEDC', '0101 3389 1189', 'IBRAHIM SANI', '₦3,000'],
+    ['AEDC', '9530 0492 0237', 'GRACE EZE', '₦20,000'],
   ];
   return (
-    <div className="flex h-full flex-col">
-      <AppHead title="Earnings" />
-      <div className="mx-5 mt-4 rounded-2xl border border-ink/[0.07] bg-paper p-4">
-        <p className="text-[11px] text-ink/45">This week</p>
-        <p className="mt-0.5 text-[26px] font-bold text-zener-gold">₦4,380</p>
-        <div className="mt-3 flex h-16 items-end gap-1.5">
-          {[40, 62, 35, 80, 55, 92, 70].map((h, n) => (
-            <span key={n} className="flex-1 rounded-t bg-zener-gold/70" style={{ height: `${h}%` }} />
-          ))}
+    <div className="mx-auto mt-16 max-w-5xl">
+      <div className="overflow-hidden rounded-2xl border border-ink/[0.08] bg-paper shadow-[0_40px_100px_-30px_rgba(60,40,10,0.35)]">
+        {/* Window bar */}
+        <div className="flex items-center gap-3 border-b border-ink/[0.07] bg-[#f6f3ee] px-4 py-2.5">
+          <span className="flex gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
+            <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
+          </span>
+          <span className="mx-auto flex items-center gap-1.5 rounded-md bg-paper px-3 py-1 text-[11px] text-ink/50">
+            <Lock size={10} /> business.zenerlink.ng
+          </span>
         </div>
-        <p className="mt-2 text-[11px] text-ink/45">146 sales · 9 DisCos</p>
-      </div>
-      <p className="mx-5 mt-5 text-[12px] font-semibold text-ink/50">Today</p>
-      <ul className="mx-5 mt-2 divide-y divide-ink/[0.06] rounded-2xl border border-ink/[0.07] bg-paper">
-        {sales.map(([m, a, e]) => (
-          <li key={m} className="flex items-center justify-between px-4 py-3 text-[13px]">
-            <span>
-              <span className="block font-semibold">{m}</span>
-              <span className="text-[11px] text-ink/45">{a}</span>
-            </span>
-            <span className="rounded-md bg-[#15803d]/10 px-2 py-0.5 text-[12px] font-bold text-[#15803d]">{e}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mx-5 mb-5 mt-auto text-center text-[10px] text-ink/35">Illustration. Your rates are shown when you’re approved.</p>
-    </div>
-  );
-}
-
-function ReceiptScreen() {
-  return (
-    <div className="flex h-full flex-col">
-      <AppHead title="Sold" />
-      <div className="mx-5 mt-4 flex items-center gap-3 rounded-2xl bg-[#15803d]/10 p-4">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-[#15803d] text-paper">
-          <Check size={18} strokeWidth={3} />
-        </span>
-        <span className="text-[13px] font-semibold text-[#15803d]">Token sent to 0806 555 0142 by SMS</span>
-      </div>
-      <div className="mx-5 mt-4 rounded-2xl border border-dashed border-ink/20 bg-paper p-5 text-center">
-        <p className="text-[12px] font-bold tracking-[0.2em]">ADA VENTURES</p>
-        <p className="text-[10px] text-ink/45">Jahi, Abuja · via Zenerlink</p>
-        <p className="mt-4 text-[11px] text-ink/45">Token</p>
-        <p className="mt-1 font-mono text-[15px] font-bold tracking-wide">4821 0937 5512 6604 3318</p>
-        <div className="mt-4 space-y-1.5 border-t border-ink/[0.08] pt-3 text-left text-[12px]">
-          {[
-            ['Meter', '0213 2407 5400'],
-            ['Name', 'CHUKWUEMEKA OBI'],
-            ['Amount', '₦5,000.00'],
-            ['Units', '22.1 kWh'],
-          ].map(([k, v]) => (
-            <p key={k} className="flex justify-between">
-              <span className="text-ink/45">{k}</span>
-              <span className="font-semibold">{v}</span>
+        <div className="flex text-left">
+          {/* Sidebar */}
+          <aside className="hidden w-44 shrink-0 border-r border-ink/[0.07] p-3 md:block">
+            <p className="px-2 pb-4 pt-1 text-[11px] font-black tracking-[0.25em]">
+              ZENERLINK <span className="font-mono text-[9px] tracking-[0.15em] text-zener-gold">BIZ</span>
             </p>
-          ))}
+            {nav.map(([Icon, l, on]) => (
+              <p key={l} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ${on ? 'bg-[#fbf3e6] text-zener-gold' : 'text-ink/55'}`}>
+                <Icon size={14} /> {l}
+              </p>
+            ))}
+          </aside>
+          <div className="min-w-0 flex-1 p-4 sm:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[11px] text-ink/45">Ada Ventures · Jahi, Abuja</p>
+                <p className="text-[17px] font-bold">Good morning, Ada</p>
+              </div>
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-zener-gold text-[11px] font-bold text-paper">AV</span>
+            </div>
+            {/* Stats */}
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-4">
+              <div className="col-span-3 rounded-xl bg-ink p-4 text-paper lg:col-span-1">
+                <p className="text-[10px] text-paper/55">Business wallet</p>
+                <p className="mt-1 text-[18px] font-bold">₦84,500</p>
+                <p className="mt-1 text-[10px] font-semibold text-zener-gold">+ Top up</p>
+              </div>
+              {[
+                ['Sales today', '23'],
+                ['Sold today', '₦142,000'],
+                ['Customers', '318'],
+              ].map(([k, v]) => (
+                <div key={k} className="min-w-0 rounded-xl border border-ink/[0.07] p-3 sm:p-4">
+                  <p className="truncate text-[10px] text-ink/45">{k}</p>
+                  <p className="mt-1 truncate text-[15px] font-bold sm:text-[18px]">{v}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.35fr]">
+              {/* Sell */}
+              <div className="rounded-xl border border-ink/[0.07] p-4">
+                <p className="text-[13px] font-bold">Sell electricity</p>
+                <div className="mt-3 space-y-2.5 text-[11px]">
+                  <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
+                    <p className="text-ink/45">DisCo</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold">
+                      <img src={discoLogo('AEDC')} alt="" className="h-4 w-4 rounded" /> Abuja (AEDC)
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
+                    <p className="text-ink/45">Meter number or ZenTag</p>
+                    <p className="mt-0.5 font-mono text-[12px] font-semibold">0213 2407 5400</p>
+                    <p className="mt-0.5 flex items-center gap-1 font-semibold text-[#15803d]">
+                      <BadgeCheck size={11} /> CHUKWUEMEKA OBI
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
+                      <p className="text-ink/45">Amount</p>
+                      <p className="mt-0.5 text-[12px] font-semibold">₦5,000</p>
+                    </div>
+                    <div className="rounded-lg border border-ink/[0.08] px-3 py-2">
+                      <p className="text-ink/45">SMS token to</p>
+                      <p className="mt-0.5 text-[12px] font-semibold">0806 555 0142</p>
+                    </div>
+                  </div>
+                  <p className="flex h-9 items-center justify-center rounded-lg bg-zener-gold text-[12px] font-bold text-paper">Sell ₦5,000</p>
+                </div>
+              </div>
+              {/* Recent sales */}
+              <div className="rounded-xl border border-ink/[0.07] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13px] font-bold">Recent sales</p>
+                  <p className="text-[10px] font-semibold text-zener-gold">View all</p>
+                </div>
+                <ul className="mt-2 divide-y divide-ink/[0.06]">
+                  {sales.map(([d, m, n, a]) => (
+                    <li key={m} className="flex items-center gap-3 py-2.5">
+                      <img src={discoLogo(d)} alt="" className="h-7 w-7 shrink-0 rounded-md" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[11px] font-semibold">{n}</span>
+                        <span className="block truncate font-mono text-[10px] text-ink/45">
+                          {d} · {m}
+                        </span>
+                      </span>
+                      <span className="text-right">
+                        <span className="block text-[11px] font-semibold">{a}</span>
+                        <span className="flex items-center justify-end gap-1 text-[10px] font-semibold text-[#15803d]">
+                          <Check size={10} strokeWidth={3} /> SMS sent
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="mx-5 mb-6 mt-auto grid grid-cols-2 gap-2">
-        <div className="flex h-11 items-center justify-center rounded-xl border border-ink/[0.12] text-[13px] font-bold">Print</div>
-        <div className="flex h-11 items-center justify-center rounded-xl bg-ink text-[13px] font-bold text-paper">Share</div>
-      </div>
+      <p className="mt-4 text-center text-[12px] text-ink/40">The Zenerlink Business dashboard. Names and figures are an illustration.</p>
     </div>
   );
 }
