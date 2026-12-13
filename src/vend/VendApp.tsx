@@ -38,6 +38,7 @@ import {
   UserRound,
   Wallet,
   BatteryCharging,
+  Wrench,
 } from 'lucide-react';
 import { brandedQr, brandedQrUrl } from './qr';
 import { ConfirmHost, askConfirm } from './confirm';
@@ -78,6 +79,7 @@ const ScanDialog = lazy(() => import('./scan').then((m) => ({ default: m.ScanDia
 const StaffPage = lazy(() => import('./staff').then((m) => ({ default: m.StaffPage })));
 const GiftPage = lazy(() => import('./units').then((m) => ({ default: m.GiftPage })));
 const UnitsPage = lazy(() => import('./units').then((m) => ({ default: m.UnitsPage })));
+const FixPage = lazy(() => import('./fix').then((m) => ({ default: m.FixPage })));
 const HelpPage = lazy(() => import('./support').then((m) => ({ default: m.HelpPage })));
 const SupportBubble = lazy(() => import('./support').then((m) => ({ default: m.SupportBubble })));
 const BulkBuyPage = lazy(() => import('./bulk').then((m) => ({ default: m.BulkBuyPage })));
@@ -227,6 +229,8 @@ export default function VendRoot() {
       <BulkBuyPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
     ) : p.startsWith('/units') ? (
       <UnitsPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
+    ) : p.startsWith('/electrician') ? (
+      <FixPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
     ) : p.startsWith('/transactions') ? (
       <TransactionsPage />
     ) : p.startsWith('/meters') ? (
@@ -352,6 +356,7 @@ const NAV: [string, string, (p: { size?: number }) => React.ReactNode][] = [
   ['/meters', 'My meters', Gauge],
   ['/wallet', 'Wallet', Wallet],
   ['/units', 'Saved units', BatteryCharging],
+  ['/electrician', 'Find an electrician', Wrench],
   ['/settings', 'Settings', Settings],
   ['/help', 'Help & contact', LifeBuoy],
   ['/whats-new', 'What’s new', Sparkles],
@@ -453,6 +458,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                   </div>
                   <a {...link('/settings')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Settings</a>
                   <a {...link('/units')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Saved units</a>
+                  <a {...link('/electrician')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Find an electrician</a>
                   <a {...link('/airtime')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Airtime & data</a>
                   <a {...link('/tv')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Cable TV</a>
                   <a {...link('/transactions')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Transactions</a>

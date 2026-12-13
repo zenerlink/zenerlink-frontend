@@ -584,6 +584,56 @@ export const units = {
     request<EmailSendResult>('POST', `/v1/units/gifts/${encodeURIComponent(code)}/email`, { emails }),
 };
 
+// ---- Zenerlink Fix: book an approved electrician, paid from the wallet ----
+// The money is held until the customer gives the electrician the completion code.
+export type FixService = 'meter_install' | 'meter_repair' | 'wiring' | 'solar';
+export type Electrician = {
+  user_id: string;
+  business_name: string;
+  state: string;
+  area: string;
+  services: FixService[];
+  verified: boolean;
+  jobs: number;
+  rating: number | null;
+  ratings: number;
+};
+export type FixStatus = 'requested' | 'quoted' | 'paid' | 'done' | 'released' | 'declined' | 'cancelled' | 'refunded' | 'disputed';
+export type FixJob = {
+  id: string;
+  status: FixStatus;
+  category: string;
+  category_label: string;
+  description: string;
+  address: string;
+  area: string;
+  quote_kobo: number;
+  quote_note: string;
+  code?: string;
+  customer: { user_id: string; name: string; phone: string };
+  electrician: { user_id: string; name: string; phone?: string };
+  rating: number | null;
+  review: string;
+  dispute_reason: string;
+  resolution_note: string;
+  release_at?: string;
+  created_at: string;
+  quoted_at?: string;
+  paid_at?: string;
+  done_at?: string;
+  released_at?: string;
+};
+export const fix = {
+  electricians: (state = '') =>
+    request<{ electricians: Electrician[]; categories: Record<string, string> }>('GET', `/v1/fix/electricians?state=${encodeURIComponent(state)}`),
+  jobs: () => request<{ jobs: FixJob[] }>('GET', '/v1/fix/jobs'),
+  book: (input: { electrician_id: string; category: string; description: string; address: string }) => request<FixJob>('POST', '/v1/fix/jobs', input),
+  pay: (id: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/pay`, undefined, idem()),
+  cancel: (id: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/cancel`),
+  dispute: (id: string, reason: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/dispute`, { reason }),
+  review: (id: string, rating: number, review: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/review`, { rating, review }),
+};
+
 export const support = {
   tickets: () => request<{ tickets: Ticket[] }>('GET', '/v1/support/tickets'),
   team: () => request<{ team: { name: string; avatar?: string }[] }>('GET', '/v1/support/team'),
