@@ -21,6 +21,7 @@ import type { Disco, PublicTag, User } from "../lib/api";
 import { useBrand } from "../lib/brand";
 import familyPhoto from "../assets/photos/family-buying.jpg";
 import pylonsPhoto from "../assets/photos/pylons-sunset.jpg";
+import heroPhoto from "../assets/photos/hero-pylons-storm.webp";
 import { href } from "./links";
 import { LegalLinks } from "./Legal";
 import { brandedQrUrl } from "./qr";
@@ -49,7 +50,7 @@ import type { Nav, Prefill } from "./links";
 // thin line drawings of the grid, gold only where electricity flows. Photo
 // slots (HERO_PHOTO, PANEL_PHOTOS) take real photography when we have it.
 
-const HERO_PHOTO = ""; // e.g. '/images/hero.jpg'
+const HERO_PHOTO = heroPhoto;
 
 // Absolute (/#buy), so they also work from /business.
 const SECTIONS: [string, string][] = [
@@ -693,9 +694,10 @@ export function Landing({
             <img
               src={HERO_PHOTO}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover object-[60%_center]"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-black/10" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-black/0" />
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black to-transparent" />
           </>
         ) : (
           <>
