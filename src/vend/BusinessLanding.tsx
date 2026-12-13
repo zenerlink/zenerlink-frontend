@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronDown, CircleHelp, ListChecks, Lock, MoreVertical, Receipt, Sparkles, Users, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { SLOGAN, applyPageSeo } from '../seo/site';
@@ -79,8 +79,11 @@ const NEEDS: [string, string][] = [
 export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean }) {
   useEffect(() => applyPageSeo(BUSINESS), []);
   useFonts();
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
   return (
-    <div className={`min-h-screen ${CANVAS} text-ink [color-scheme:light]`} style={sans}>
+    <div ref={root} className={`min-h-screen ${CANVAS} text-ink [color-scheme:light]`} style={sans}>
+      <style>{MOTION}</style>
       <Header nav={nav} signedIn={signedIn} />
 
       {/* Hero: a POS hand-off photo. The hands sit in the left third on a
@@ -100,13 +103,14 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
             width={2200}
             height={1467}
             fetchPriority="high"
+            data-hero-photo
             style={{ maskImage: 'linear-gradient(to right, #000 70%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 70%, transparent)' }}
             className="h-[300px] w-full object-cover object-[30%_45%] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[62%] lg:object-[40%_50%]"
           />
           <div className="relative px-6 pb-8 pt-6 sm:px-10 sm:pb-10 lg:ml-auto lg:w-[56%] lg:py-24 lg:pl-0 lg:pr-14">
-            <h1 className="text-[38px] font-semibold leading-[1.04] tracking-tight sm:text-[52px]">{BUSINESS_HERO.heading}</h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-7 text-ink/70">{BUSINESS_HERO.body}</p>
-            <div className="mt-8 flex flex-wrap gap-2">
+            <h1 data-hero="1" className="text-[38px] font-semibold leading-[1.04] tracking-tight sm:text-[52px]">{BUSINESS_HERO.heading}</h1>
+            <p data-hero="2" className="mt-5 max-w-xl text-[17px] leading-7 text-ink/70">{BUSINESS_HERO.body}</p>
+            <div data-hero="3" className="mt-8 flex flex-wrap gap-2">
               <a href={`${BUSINESS_URL}/signup`} className={btnDark}>
                 Become an agent
               </a>
@@ -119,7 +123,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
       </section>
 
       {/* The dashboard */}
-      <section className="mx-auto max-w-6xl px-5 pb-6 pt-14 sm:px-8">
+      <section data-reveal className="mx-auto max-w-6xl px-5 pb-6 pt-14 sm:px-8">
         <p className={`${mono} text-[12px] uppercase tracking-[0.2em] text-ink/45`}>The dashboard</p>
         <h2 className="mt-3 max-w-2xl text-[30px] font-semibold leading-tight tracking-tight sm:text-[38px]">Your whole business on one screen.</h2>
         <p className="mt-3 max-w-2xl text-[16px] leading-7 text-ink/60">Today’s sales, your wallet and how long it lasts, what needs your attention, and every sale as it happens. On your phone or laptop.</p>
@@ -128,7 +132,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <section data-reveal className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <Panel icon={ListChecks} title="How it works">
           <div className="grid gap-px overflow-hidden rounded-xl bg-ink/[0.07] md:grid-cols-3">
             {BUSINESS_STEPS.map(([t, d], i) => (
@@ -146,7 +150,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
 
       {/* Features with screenshots */}
       {FEATURES.map((f, i) => (
-        <section key={f.tag} className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        <section data-reveal key={f.tag} className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
           <div className={`grid items-center gap-8 lg:gap-12 ${i % 2 ? 'lg:grid-cols-[1.45fr_1fr] lg:[&>*:first-child]:order-2' : 'lg:grid-cols-[1fr_1.45fr]'}`}>
             <div>
               <p className={`${mono} flex items-center gap-2 text-[12px] uppercase tracking-[0.12em] text-ink/60`}>
@@ -168,7 +172,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
       ))}
 
       {/* Sales + insight */}
-      <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <section data-reveal className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <Panel icon={Receipt} title="Every sale, on record">
           <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr] lg:items-center">
             <Shot src={salesShot} w={1600} h={932} alt="The sales page: every sale with its status, amount, units and an Open button for the receipt." bare />
@@ -190,7 +194,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
       </section>
 
       {/* What you need + questions */}
-      <section className="mx-auto grid max-w-6xl gap-6 px-5 py-10 sm:px-8 lg:grid-cols-2">
+      <section data-reveal className="mx-auto grid max-w-6xl gap-6 px-5 py-10 sm:px-8 lg:grid-cols-2">
         <Panel icon={ListChecks} title="What you need to start">
           <ul className="divide-y divide-ink/[0.07]">
             {NEEDS.map(([t, d]) => (
@@ -217,7 +221,7 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
       </section>
 
       {/* Closing */}
-      <section className="px-5 pb-16 pt-6 sm:px-8">
+      <section data-reveal className="px-5 pb-16 pt-6 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-2xl bg-ink px-8 py-12 text-paper sm:px-10 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">Start selling electricity.</h2>
@@ -254,7 +258,7 @@ function Shot({ src, w, h, alt, className = '', eager, bare }: { src: string; w:
   const img = <img src={src} width={w} height={h} alt={alt} className="block h-auto w-full" loading={eager ? 'eager' : 'lazy'} decoding="async" />;
   if (bare) return <div className="overflow-hidden rounded-xl border border-ink/[0.08]">{img}</div>;
   return (
-    <figure className={`overflow-hidden rounded-2xl border border-ink/[0.08] bg-paper shadow-[0_24px_60px_-30px_rgba(0,0,0,0.3)] ${className}`}>
+    <figure data-shot className={`overflow-hidden rounded-2xl border border-ink/[0.08] bg-paper shadow-[0_24px_60px_-30px_rgba(0,0,0,0.3)] ${className}`}>
       <div className="flex items-center gap-3 border-b border-ink/[0.07] bg-[#F5F5F5] px-4 py-2.5">
         <span className="flex gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-ink/15" />
@@ -333,4 +337,43 @@ function Footer({ nav }: { nav: Nav }) {
       </div>
     </footer>
   );
+}
+
+// Minimal motion: the hero fades up on load; sections and screenshots fade in
+// once as they scroll into view. Off for people who ask for reduced motion,
+// and nothing is hidden until the script runs.
+const MOTION = `
+@keyframes zb-up { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@keyframes zb-photo { from { opacity: 0; transform: scale(1.04) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero] { animation: zb-up .7s cubic-bezier(.2,.7,.2,1) both }
+  [data-hero="2"] { animation-delay: .1s }
+  [data-hero="3"] { animation-delay: .2s }
+  [data-hero-photo] { animation: zb-photo 1.1s cubic-bezier(.2,.7,.2,1) both }
+  .zb-motion [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1) }
+  .zb-motion [data-reveal] [data-shot] { transform: scale(.97); transition: transform .9s cubic-bezier(.2,.7,.2,1) .1s }
+  .zb-motion [data-reveal].is-in { opacity: 1; transform: none }
+  .zb-motion [data-reveal].is-in [data-shot] { transform: none }
+}`;
+
+function useReveal(root: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.08 },
+    );
+    // Whatever is already on screen stays put; only what's below animates.
+    el.querySelectorAll('[data-reveal]').forEach((n) => (n.getBoundingClientRect().top < window.innerHeight ? n.classList.add('is-in') : io.observe(n)));
+    el.classList.add('zb-motion');
+    return () => io.disconnect();
+  }, [root]);
 }
