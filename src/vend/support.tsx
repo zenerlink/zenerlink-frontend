@@ -566,7 +566,7 @@ export function SupportBubble() {
   return (
     <>
       {open ? (
-        <div className="fixed inset-x-3 bottom-24 z-50 max-h-[78vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[rgb(var(--zener-black))] shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
+        <div className="fixed inset-x-3 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-50 lg:bottom-24 max-h-[78vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[rgb(var(--zener-black))] shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px]">
           <div className="flex items-center justify-between gap-3 rounded-t-2xl bg-zener-gold px-4 py-3 text-black">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex shrink-0 -space-x-3">
@@ -598,7 +598,7 @@ export function SupportBubble() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close support chat' : 'Chat with support'}
         data-tour="chat"
-        className="fixed bottom-6 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-zener-gold px-5 text-sm font-bold text-black shadow-xl transition hover:brightness-110 sm:right-6"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-50 flex h-12 items-center gap-2 rounded-full bg-zener-gold px-4 text-sm font-bold text-black shadow-xl transition hover:brightness-110 sm:right-6 lg:bottom-6 lg:h-14 lg:px-5"
       >
         {open ? <X size={20} /> : <Headset size={20} />}
         <span className="hidden sm:inline">{open ? 'Close' : 'Chat with us'}</span>
