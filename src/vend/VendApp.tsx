@@ -39,6 +39,7 @@ import {
   Wallet,
   BatteryCharging,
   Wrench,
+  MessageSquare,
 } from 'lucide-react';
 import { brandedQr, brandedQrUrl } from './qr';
 import { ConfirmHost, askConfirm } from './confirm';
@@ -58,7 +59,7 @@ import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
-import { ApiError, account, api, bills, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
+import { ApiError, account, api, bills, fix, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
 import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
@@ -80,6 +81,7 @@ const StaffPage = lazy(() => import('./staff').then((m) => ({ default: m.StaffPa
 const GiftPage = lazy(() => import('./units').then((m) => ({ default: m.GiftPage })));
 const UnitsPage = lazy(() => import('./units').then((m) => ({ default: m.UnitsPage })));
 const FixPage = lazy(() => import('./fix').then((m) => ({ default: m.FixPage })));
+const MessagesPage = lazy(() => import('./messages').then((m) => ({ default: m.MessagesPage })));
 const HelpPage = lazy(() => import('./support').then((m) => ({ default: m.HelpPage })));
 const SupportBubble = lazy(() => import('./support').then((m) => ({ default: m.SupportBubble })));
 const BulkBuyPage = lazy(() => import('./bulk').then((m) => ({ default: m.BulkBuyPage })));
@@ -106,6 +108,8 @@ type AccountCtx = {
   walletKobo: number | null;
   refreshWallet: () => void;
   signOut: () => Promise<void>;
+  // Unread messages from electricians, over all jobs.
+  msgUnread: number;
 };
 const Acct = createContext<AccountCtx | null>(null);
 const useAcct = () => useContext(Acct)!;
@@ -146,6 +150,24 @@ export default function VendRoot() {
     if (user) refreshWallet();
     else setWalletKobo(null);
   }, [user, refreshWallet]);
+
+  // Unread electrician messages, for the Messages badge.
+  const [msgUnread, setMsgUnread] = useState(0);
+  const refreshMsgUnread = useCallback(() => {
+    fix
+      .jobs()
+      .then((r) => setMsgUnread(r.jobs.reduce((n, j) => n + (j.unread ?? 0), 0)))
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!user) {
+      setMsgUnread(0);
+      return;
+    }
+    refreshMsgUnread();
+    const t = window.setInterval(refreshMsgUnread, 30000);
+    return () => window.clearInterval(t);
+  }, [user, refreshMsgUnread]);
 
   const nav = useCallback<Nav>((p) => {
     window.history.pushState(null, '', href(p));
@@ -231,6 +253,8 @@ export default function VendRoot() {
       <UnitsPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
     ) : p.startsWith('/electrician') ? (
       <FixPage nav={nav} walletKobo={walletKobo} refreshWallet={refreshWallet} />
+    ) : p.startsWith('/messages') ? (
+      <MessagesPage nav={nav} jobId={url.searchParams.get('job')} onRead={refreshMsgUnread} />
     ) : p.startsWith('/transactions') ? (
       <TransactionsPage />
     ) : p.startsWith('/meters') ? (
@@ -260,9 +284,9 @@ export default function VendRoot() {
       />
     );
     page = (
-      <Acct.Provider value={{ user, setUser, nav, path: p, walletKobo, refreshWallet, signOut }}>
+      <Acct.Provider value={{ user, setUser, nav, path: p, walletKobo, refreshWallet, signOut, msgUnread }}>
         <Shell>{body}</Shell>
-        {p.startsWith('/help') || p.startsWith('/contact') || isStaff(user.role) ? null : <SupportBubble />}
+        {p.startsWith('/help') || p.startsWith('/contact') || p.startsWith('/messages') || isStaff(user.role) ? null : <SupportBubble />}
         <ConfirmHost />
         <PeriodicFeedback />
         {isStaff(user.role) ? null : <TourHost path={p} nav={nav} />}
@@ -357,6 +381,7 @@ const NAV: [string, string, (p: { size?: number }) => React.ReactNode][] = [
   ['/wallet', 'Wallet', Wallet],
   ['/units', 'Saved units', BatteryCharging],
   ['/electrician', 'Find an electrician', Wrench],
+  ['/messages', 'Messages', MessageSquare],
   ['/settings', 'Settings', Settings],
   ['/help', 'Help & contact', LifeBuoy],
   ['/whats-new', 'What’s new', Sparkles],
@@ -396,7 +421,7 @@ const isActive = (path: string, to: string) =>
 
 function Shell({ children }: { children: React.ReactNode }) {
   const brand = useBrand();
-  const { user, nav, path, walletKobo, signOut } = useAcct();
+  const { user, nav, path, walletKobo, signOut, msgUnread } = useAcct();
   const unseenUpdates = useUnseenUpdates();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -446,7 +471,12 @@ function Shell({ children }: { children: React.ReactNode }) {
                 className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-[13px] font-semibold text-white/80 hover:text-white"
                 aria-expanded={menu}
               >
-                <Avatar user={user} className="h-8 w-8 text-[11px]" />
+                <span className="relative">
+                  <Avatar user={user} className="h-8 w-8 text-[11px]" />
+                  {msgUnread > 0 ? (
+                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[rgb(var(--zener-background))] bg-zener-gold" aria-label="New messages" />
+                  ) : null}
+                </span>
                 <span className="hidden max-w-[120px] truncate sm:inline">{firstName(user) || 'Account'}</span>
                 <ChevronDown size={15} className="text-white/40" />
               </button>
@@ -459,6 +489,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <a {...link('/settings')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Settings</a>
                   <a {...link('/units')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Saved units</a>
                   <a {...link('/electrician')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Find an electrician</a>
+                  <a {...link('/messages')} className="flex items-center justify-between px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">
+                    Messages {msgUnread > 0 ? <CountPill n={msgUnread} /> : null}
+                  </a>
                   <a {...link('/airtime')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Airtime & data</a>
                   <a {...link('/tv')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Cable TV</a>
                   <a {...link('/transactions')} className="block px-4 py-2.5 text-sm text-white/75 hover:bg-white/[0.05] hover:text-white">Transactions</a>
@@ -496,6 +529,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icon size={17} /> {label}
                 {to === '/whats-new' && unseenUpdates > 0 ? <span className="ml-auto h-2 w-2 rounded-full bg-zener-gold" aria-label="New" /> : null}
+                {to === '/messages' && msgUnread > 0 ? <CountPill n={msgUnread} className="ml-auto" /> : null}
               </a>
             ))}
             <p className="px-3.5 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-white/30">More</p>
@@ -568,6 +602,15 @@ const timeAgo = (iso: string) => {
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
   return shortDate(iso);
 };
+
+// An unread count, like the notification bell's.
+function CountPill({ n, className = '' }: { n: number; className?: string }) {
+  return (
+    <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full bg-zener-gold px-1 text-[10px] font-bold text-black ${className}`} aria-label={`${n} unread`}>
+      {n > 9 ? '9+' : n}
+    </span>
+  );
+}
 
 // NotificationBell shows the unread count; opening it lists the latest and marks them read.
 function NotificationBell() {

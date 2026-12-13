@@ -626,7 +626,13 @@ export type FixJob = {
   paid_at?: string;
   done_at?: string;
   released_at?: string;
+  unread: number; // messages from the electrician the customer hasn't read
+  last_message: string;
+  last_message_at: string | null;
 };
+// A message in a job's conversation. Before the job is paid, phone numbers
+// and emails come back replaced with "[contact hidden until the job is paid]".
+export type FixMessage = { id: number; mine: boolean; from: 'customer' | 'electrician'; body: string; created_at: string };
 export const fix = {
   electricians: (state = '') =>
     request<{ electricians: Electrician[]; categories: Record<string, string> }>('GET', `/v1/fix/electricians?state=${encodeURIComponent(state)}`),
@@ -636,6 +642,9 @@ export const fix = {
   cancel: (id: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/cancel`),
   dispute: (id: string, reason: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/dispute`, { reason }),
   review: (id: string, rating: number, review: string) => request<FixJob>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/review`, { rating, review }),
+  // Reading the messages also marks the conversation read.
+  messages: (id: string) => request<{ messages: FixMessage[] }>('GET', `/v1/fix/jobs/${encodeURIComponent(id)}/messages`),
+  sendMessage: (id: string, body: string) => request<FixMessage>('POST', `/v1/fix/jobs/${encodeURIComponent(id)}/messages`, { body }),
 };
 
 export const support = {

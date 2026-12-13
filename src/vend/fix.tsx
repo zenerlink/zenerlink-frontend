@@ -5,6 +5,7 @@ import {
   Check,
   Loader2,
   MapPin,
+  MessageSquare,
   Phone,
   ShieldCheck,
   Star,
@@ -42,7 +43,7 @@ const SERVICES: Record<string, string> = {
   solar: "Solar and inverters",
 };
 
-const STATUS: Record<FixStatus, [string, "gold" | "success" | "muted"]> = {
+export const STATUS: Record<FixStatus, [string, "gold" | "success" | "muted"]> = {
   requested: ["Waiting for a quote", "muted"],
   quoted: ["Quote ready", "gold"],
   paid: ["Paid · electrician on the way", "gold"],
@@ -532,6 +533,24 @@ function JobCard({
   };
 
   const phone = job.electrician.phone;
+  const canMessage = job.status !== "cancelled" && job.status !== "declined";
+  const messageBtn = canMessage ? (
+    <a
+      href={`/messages?job=${encodeURIComponent(job.id)}`}
+      onClick={(e) => {
+        e.preventDefault();
+        nav(`/messages?job=${encodeURIComponent(job.id)}`);
+      }}
+      className={`${outlineBtn} flex-1 sm:flex-none`}
+    >
+      <MessageSquare size={15} /> Message
+      {job.unread > 0 ? (
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-zener-gold px-1.5 text-[11px] font-bold text-black">
+          {job.unread > 9 ? "9+" : job.unread}
+        </span>
+      ) : null}
+    </a>
+  ) : null;
   const walletShort =
     walletKobo !== null &&
     job.status === "quoted" &&
@@ -570,6 +589,9 @@ function JobCard({
               Your wallet has {naira(walletKobo ?? 0)}.
             </p>
           ) : null}
+          <p className="mt-2 text-xs text-white/45">
+            Questions? Message them before you pay.
+          </p>
         </div>
       ) : null}
 
@@ -755,12 +777,13 @@ function JobCard({
               Pay {naira(job.quote_kobo)} from wallet
             </button>
           ) : null}
+          {messageBtn}
           {job.status === "quoted" || job.status === "requested" ? (
             <button
               type="button"
               disabled={busy}
               onClick={() => void cancel()}
-              className={`${outlineBtn} ${job.status === "quoted" ? "w-full sm:w-auto" : ""}`}
+              className={`${outlineBtn} flex-1 sm:flex-none`}
             >
               Cancel
             </button>
@@ -768,12 +791,14 @@ function JobCard({
             <button
               type="button"
               onClick={() => setReporting(true)}
-              className={outlineBtn}
+              className={`${outlineBtn} flex-1 sm:flex-none`}
             >
               <AlertTriangle size={15} /> Report a problem
             </button>
           )}
         </div>
+      ) : messageBtn ? (
+        <div className="mt-4 flex flex-wrap gap-2">{messageBtn}</div>
       ) : null}
     </article>
   );
