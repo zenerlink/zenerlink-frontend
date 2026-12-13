@@ -694,9 +694,10 @@ export function Landing({
             <img
               src={HERO_PHOTO}
               alt=""
-              className="absolute inset-0 h-full w-full object-cover object-[60%_center]"
+              className="absolute inset-0 h-full w-full -scale-x-100 object-cover object-[45%_70%] lg:object-[12%_center]"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-black/0" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/30 to-black/0" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/60 to-black/90 lg:hidden" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black to-transparent" />
           </>
         ) : (
