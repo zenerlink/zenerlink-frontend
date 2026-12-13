@@ -10,6 +10,7 @@ import sellShot from '../assets/business/sell.webp';
 import customersShot from '../assets/business/customers.webp';
 import walletShot from '../assets/business/wallet.webp';
 import salesShot from '../assets/business/sales.webp';
+import heroPhoto from '../assets/business/hero-pos.webp';
 
 // ---------------------------------------------------------------------------
 // zenerlink.ng/business: what Zenerlink Business is, in the same look as the
@@ -82,8 +83,9 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
     <div className={`min-h-screen ${CANVAS} text-ink [color-scheme:light]`} style={sans}>
       <Header nav={nav} signedIn={signedIn} />
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
+      {/* Hero: a POS hand-off photo. The hands sit in the left third on a
+          plain grey wall, so the words go on the empty right half. */}
+      <section className="mx-auto max-w-6xl px-5 pt-8 sm:px-8 sm:pt-10">
         <p className="flex items-center gap-2 text-[15px] text-ink/50">
           <a href="/" onClick={(e) => (e.preventDefault(), nav('/'))} className="hover:text-ink">
             Zenerlink
@@ -91,23 +93,38 @@ export function BusinessLanding({ nav, signedIn }: { nav: Nav; signedIn: boolean
           <span>/</span>
           <span className="text-ink">Business</span>
         </p>
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-8">
-          <div className="max-w-3xl">
-            <h1 className="text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-[56px]">{BUSINESS_HERO.heading}</h1>
-            <p className="mt-5 max-w-2xl text-[17px] leading-7 text-ink/60">{BUSINESS_HERO.body}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <a href={`${BUSINESS_URL}/login`} className={btnLight}>
-              Agent sign in
-            </a>
-            <a href={`${BUSINESS_URL}/signup`} className={btnDark}>
-              Become an agent
-            </a>
+        <div className="relative mt-6 overflow-hidden rounded-3xl bg-[#C8CBD0]">
+          <img
+            src={heroPhoto}
+            alt="A shop agent holds out a POS terminal while a customer hands over a card."
+            width={2200}
+            height={1467}
+            fetchPriority="high"
+            style={{ maskImage: 'linear-gradient(to right, #000 70%, transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 70%, transparent)' }}
+            className="h-[300px] w-full object-cover object-[30%_45%] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[62%] lg:object-[40%_50%]"
+          />
+          <div className="relative px-6 pb-8 pt-6 sm:px-10 sm:pb-10 lg:ml-auto lg:w-[56%] lg:py-24 lg:pl-0 lg:pr-14">
+            <h1 className="text-[38px] font-semibold leading-[1.04] tracking-tight sm:text-[52px]">{BUSINESS_HERO.heading}</h1>
+            <p className="mt-5 max-w-xl text-[17px] leading-7 text-ink/70">{BUSINESS_HERO.body}</p>
+            <div className="mt-8 flex flex-wrap gap-2">
+              <a href={`${BUSINESS_URL}/signup`} className={btnDark}>
+                Become an agent
+              </a>
+              <a href={`${BUSINESS_URL}/login`} className={btnLight}>
+                Agent sign in
+              </a>
+            </div>
           </div>
         </div>
+      </section>
 
-        <Shot src={overviewShot} w={2000} h={1250} alt="The Zenerlink Business dashboard overview: sales this month, the business wallet, sales by day, what needs attention, live sales and sales by DisCo." className="mt-10" eager />
-        <p className="mt-3 text-center text-[12.5px] text-ink/45">The Zenerlink Business dashboard. Names and figures are an illustration.</p>
+      {/* The dashboard */}
+      <section className="mx-auto max-w-6xl px-5 pb-6 pt-14 sm:px-8">
+        <p className={`${mono} text-[12px] uppercase tracking-[0.2em] text-ink/45`}>The dashboard</p>
+        <h2 className="mt-3 max-w-2xl text-[30px] font-semibold leading-tight tracking-tight sm:text-[38px]">Your whole business on one screen.</h2>
+        <p className="mt-3 max-w-2xl text-[16px] leading-7 text-ink/60">Today’s sales, your wallet and how long it lasts, what needs your attention, and every sale as it happens. On your phone or laptop.</p>
+        <Shot src={overviewShot} w={2000} h={1250} alt="The Zenerlink Business dashboard overview: sales this month, the business wallet, sales by day, what needs attention, live sales and sales by DisCo." className="mt-8" />
+        <p className="mt-3 text-center text-[12.5px] text-ink/45">Names and figures are an illustration.</p>
       </section>
 
       {/* How it works */}
