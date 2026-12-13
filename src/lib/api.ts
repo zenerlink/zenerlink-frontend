@@ -597,7 +597,11 @@ export type Electrician = {
   jobs: number;
   rating: number | null;
   ratings: number;
+  logo_at: string | null; // set when they've uploaded a shop logo
 };
+// An electrician's shop logo: public, cached, refreshed when logo_at changes.
+export const electricianLogoUrl = (e: Pick<Electrician, 'user_id' | 'logo_at'>) =>
+  e.logo_at ? `${API_URL}/v1/public/electricians/${encodeURIComponent(e.user_id)}/logo?v=${encodeURIComponent(e.logo_at)}` : null;
 export type FixStatus = 'requested' | 'quoted' | 'paid' | 'done' | 'released' | 'declined' | 'cancelled' | 'refunded' | 'disputed';
 export type FixJob = {
   id: string;
