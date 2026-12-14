@@ -120,6 +120,9 @@ export function WithdrawCard({ walletKobo, onDone }: { walletKobo: number | null
   const [lookupError, setLookupError] = useState('');
   const [amount, setAmount] = useState('');
   const [password, setPassword] = useState('');
+  // Asked for once the API says the account has two-factor sign-in on.
+  const [code, setCode] = useState('');
+  const [needCode, setNeedCode] = useState(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -168,7 +171,7 @@ export function WithdrawCard({ walletKobo, onDone }: { walletKobo: number | null
   const tooLow = kobo > 0 && kobo < info.min_kobo;
   const tooHigh = kobo > info.max_kobo;
   const short = walletKobo !== null && kobo + fee > walletKobo;
-  const ready = !!found && kobo >= info.min_kobo && !tooHigh && !short && password.length > 0 && !busy;
+  const ready = !!found && kobo >= info.min_kobo && !tooHigh && !short && password.length > 0 && (!needCode || code.length >= 6) && !busy;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,16 +186,19 @@ export function WithdrawCard({ walletKobo, onDone }: { walletKobo: number | null
     setBusy(true);
     setError('');
     try {
-      const p = await money.withdraw({ bank_code: bank, account_number: acct, amount_kobo: kobo, password }, idemKey.current);
+      const p = await money.withdraw({ bank_code: bank, account_number: acct, amount_kobo: kobo, password, code: code.trim() }, idemKey.current);
       idemKey.current = crypto.randomUUID();
       setDone(p);
       setAmount('');
       setPassword('');
+      setCode('');
       onDone();
       void loadPayouts();
     } catch (err) {
       // A new key after a definite refusal, so a corrected retry is a new request.
       if (err instanceof ApiError && err.status < 500) idemKey.current = crypto.randomUUID();
+      if (err instanceof ApiError && (err.code === 'two_factor_code_required' || err.code === 'invalid_code')) setNeedCode(true);
+      setCode('');
       setError(message(err));
     } finally {
       setBusy(false);
@@ -310,6 +316,19 @@ export function WithdrawCard({ walletKobo, onDone }: { walletKobo: number | null
               </button>
             </div>
           </Field>
+          {needCode ? (
+            <Field label="Authenticator code" hint="The 6-digit code from your authenticator app">
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="123456"
+                autoFocus
+                className={`${inputCls} font-mono tracking-[0.3em]`}
+              />
+            </Field>
+          ) : null}
           {error ? <ErrorBox text={error} /> : null}
           <button
             type="submit"

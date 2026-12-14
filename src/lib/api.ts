@@ -169,7 +169,17 @@ export type Notification = { id: string; title: string; message: string; critica
 export type Activity = { kind: string; title: string; subtitle: string; amount_kobo?: number; kwh?: number; created_at: string };
 export type Tariff = { provider_code: string; provider_name: string; rate_kobo_per_kwh: number; rate_per_kwh: number };
 export type Consumption = { data_source: 'device' | 'none'; days: { date: string; kwh: number }[]; time_breakdown: Record<string, number>; message?: string };
-export type Session = { access_token: string; refresh_token?: string; expires_at: string; user: User; tenant: string };
+export type Session = {
+  access_token: string;
+  refresh_token?: string;
+  expires_at: string;
+  user: User;
+  tenant: string;
+  // With two-factor sign-in on, the first step gives only a challenge to send
+  // back with a code from the authenticator app (api.twoFactor).
+  two_factor_required?: boolean;
+  challenge?: string;
+};
 
 let accessToken: string | null = null;
 let refreshToken: string | null = readStored();
@@ -200,6 +210,7 @@ export function setSignedOutHandler(fn: () => void) {
 }
 
 function adopt(s: Session): Session {
+  if (s.two_factor_required) return s;
   accessToken = s.access_token;
   if (s.refresh_token) store(s.refresh_token);
   return s;
@@ -256,6 +267,7 @@ export const api = {
     raw<{ sent: boolean; sent_to: string; chat_link: string }>('POST', '/v1/auth/whatsapp/start', { phone }, { 'X-Tenant': TENANT }),
   whatsappLoginVerify: async (phone: string, code: string) =>
     adopt(await raw<Session>('POST', '/v1/auth/whatsapp/verify', { phone, code }, { 'X-Tenant': TENANT })),
+  twoFactor: async (challenge: string, code: string) => adopt(await raw<Session>('POST', '/v1/auth/two-factor', { challenge, code })),
   forgotPassword: (email: string) => raw<{ ok: boolean }>('POST', '/v1/auth/forgot-password', { email }, { 'X-Tenant': TENANT }),
   resetPassword: (code: string, password: string) =>
     raw<{ ok: boolean }>('POST', '/v1/auth/reset-password', { code, password }, { 'X-Tenant': TENANT }),
@@ -536,7 +548,7 @@ export const OPS_URL = ((import.meta.env.VITE_OPS_URL as string | undefined) || 
 export const money = {
   banks: () => request<{ banks: Bank[] } & BankLimits>('GET', '/v1/payouts/banks'),
   lookup: (bank_code: string, account_number: string) => request<BankAccountLookup>('POST', '/v1/payouts/lookup', { bank_code, account_number }),
-  withdraw: (input: { bank_code: string; account_number: string; amount_kobo: number; password: string }, idempotencyKey: string) =>
+  withdraw: (input: { bank_code: string; account_number: string; amount_kobo: number; password: string; code?: string }, idempotencyKey: string) =>
     request<Payout>('POST', '/v1/payouts', input, { 'Idempotency-Key': idempotencyKey }),
   payouts: (limit = 20) => request<{ payouts: Payout[] }>('GET', `/v1/payouts?limit=${limit}`),
   report: (input: { order_id?: string; session_id?: string; amount_kobo?: number; note?: string }) =>

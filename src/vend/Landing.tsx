@@ -15,6 +15,7 @@ import {
   QrCode,
   UserRound,
   X,
+  ShieldCheck,
 } from "lucide-react";
 import { ApiError, api, guest } from "../lib/api";
 import type { Disco, PublicTag, User } from "../lib/api";
@@ -1343,6 +1344,7 @@ export function LoginPage({
   const [sent, setSent] = useState("");
   const [sending, setSending] = useState(false);
   const [whatsapp, setWhatsapp] = useState(false);
+  const [challenge, setChallenge] = useState("");
 
   const forgot = async () => {
     if (!emailOk)
@@ -1378,6 +1380,11 @@ export function LoginPage({
         if (!(err instanceof ApiError && err.code === "email_taken")) throw err;
         s = await api.login(email.trim(), password);
       }
+      if (s.two_factor_required && s.challenge) {
+        setChallenge(s.challenge);
+        setBusy(false);
+        return;
+      }
       onDone(s.user);
     } catch (err) {
       setError(
@@ -1395,6 +1402,21 @@ export function LoginPage({
     ["email", "Email"],
     ["password", "Password"],
   ];
+
+  if (challenge) {
+    return (
+      <AuthLayout nav={nav}>
+        <TwoFactorCode
+          challenge={challenge}
+          onDone={onDone}
+          onBack={() => {
+            setChallenge("");
+            setPassword("");
+          }}
+        />
+      </AuthLayout>
+    );
+  }
 
   if (whatsapp) {
     return (
@@ -1601,6 +1623,7 @@ function WhatsAppLogin({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [challenge, setChallenge] = useState("");
   const phoneOk = phone.replace(/\D/g, "").length >= 10;
   const field =
     "h-12 w-full rounded-md border border-white/15 bg-white/[0.03] px-4 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-zener-gold/70";
@@ -1623,12 +1646,30 @@ function WhatsAppLogin({
     setBusy(true);
     setError("");
     try {
-      onDone((await api.whatsappLoginVerify(phone.trim(), code)).user);
+      const s = await api.whatsappLoginVerify(phone.trim(), code);
+      if (s.two_factor_required && s.challenge) {
+        setChallenge(s.challenge);
+        setBusy(false);
+        return;
+      }
+      onDone(s.user);
     } catch (err) {
       setError(message(err));
       setBusy(false);
     }
   };
+
+  if (challenge)
+    return (
+      <TwoFactorCode
+        challenge={challenge}
+        onDone={onDone}
+        onBack={() => {
+          setChallenge("");
+          setStart(null);
+        }}
+      />
+    );
 
   return (
     <div className="w-full max-w-[380px]">
@@ -1730,6 +1771,100 @@ function WhatsAppLogin({
         Use email instead
       </button>
     </div>
+  );
+}
+
+// The second step when the account has two-factor sign-in on: the 6-digit
+// code from the authenticator app, or one of the backup codes.
+function TwoFactorCode({
+  challenge,
+  onDone,
+  onBack,
+}: {
+  challenge: string;
+  onDone: (u: User) => void;
+  onBack: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const [backup, setBackup] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const field =
+    "h-12 w-full rounded-md border border-white/15 bg-white/[0.03] px-4 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-zener-gold/70";
+  const ok = backup ? code.replace(/[\s-]/g, "").length >= 10 : code.length === 6;
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onDone((await api.twoFactor(challenge, code.trim())).user);
+    } catch (err) {
+      setError(message(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={(e) => void verify(e)} noValidate className="w-full max-w-[380px]">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-zener-gold/15 text-zener-gold">
+        <ShieldCheck size={22} />
+      </span>
+      <h1 className="mt-6 text-[32px] font-bold leading-tight tracking-tight">
+        Enter your code
+      </h1>
+      <p className="mt-3 text-[14px] leading-6 text-white/55">
+        {backup
+          ? "Type one of the backup codes you saved when you turned on two-factor sign-in."
+          : "Open your authenticator app and type the 6-digit code for Zenerlink."}
+      </p>
+      {backup ? (
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          autoComplete="off"
+          autoFocus
+          placeholder="XXXXX-XXXXX"
+          aria-label="Backup code"
+          className={`${field} mt-8 text-center font-mono tracking-[0.2em]`}
+        />
+      ) : (
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          placeholder="123456"
+          aria-label="Authenticator code"
+          className={`${field} mt-8 text-center font-mono tracking-[0.35em]`}
+        />
+      )}
+      {error ? <p className="mt-4 text-[13px] text-zener-danger">{error}</p> : null}
+      <button
+        type="submit"
+        disabled={!ok || busy}
+        className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-zener-gold text-[14px] font-bold text-black transition hover:brightness-110 disabled:opacity-35"
+      >
+        {busy && <Loader2 size={16} className="animate-spin" />} Log in
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setBackup((v) => !v);
+          setCode("");
+          setError("");
+        }}
+        className="mt-4 w-full text-center text-[13px] text-white/60 hover:text-white"
+      >
+        {backup ? "Use the authenticator app instead" : "Lost your phone? Use a backup code"}
+      </button>
+      <button
+        type="button"
+        onClick={onBack}
+        className="mt-3 w-full text-center text-[13px] text-white/45 hover:text-white"
+      >
+        Start again
+      </button>
+    </form>
   );
 }
 
