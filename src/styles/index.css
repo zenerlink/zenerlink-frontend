@@ -20,6 +20,22 @@
   font-display: swap;
 }
 
+/* Extended Latin, including the naira sign. */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../assets/fonts/SpaceGrotesk-Variable-ext.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/Inter-Variable-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -167,7 +183,8 @@ body {
   a.bg-zener-gold:not(.theme-dark *) { border-radius: 9999px; }
   /* Type. */
   body:not(.theme-dark) { font-family: 'Inter', 'Satoshi', ui-sans-serif, system-ui, sans-serif; }
-  :is(h1, h2, h3, .text-2xl, .text-3xl, .text-4xl, .text-5xl):not(.theme-dark *) {
+  /* Headings and every large number (balances, totals): Space Grotesk. */
+  :is(h1, h2, h3, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"], [class*="text-[5"], [class*="text-[6"], [class*="text-[7"], [class*="text-[8"]):not(.theme-dark *) {
     font-family: 'Space Grotesk', 'Satoshi', ui-sans-serif, sans-serif;
     letter-spacing: -0.02em;
   }
