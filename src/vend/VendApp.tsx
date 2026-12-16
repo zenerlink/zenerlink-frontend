@@ -573,7 +573,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <nav
         aria-label="Main"
         data-tour="menu"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[rgb(var(--zener-background))]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="zl-tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/[0.08] bg-[rgb(var(--zener-background))]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         {MOBILE_NAV.map(([to, label, Icon]) => {
           const on = isActive(path, to);
