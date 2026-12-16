@@ -5,37 +5,6 @@
   font-display: swap;
 }
 
-/* Light mode type: Space Grotesk for headings and big numbers, Inter for the
-   rest. Satoshi stays as the fallback (it has the naira sign). */
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('../assets/fonts/SpaceGrotesk-Variable.woff2') format('woff2');
-  font-weight: 300 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Inter';
-  src: url('../assets/fonts/Inter-Variable.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-/* Extended Latin, including the naira sign. */
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('../assets/fonts/SpaceGrotesk-Variable-ext.woff2') format('woff2');
-  font-weight: 300 700;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Inter';
-  src: url('../assets/fonts/Inter-Variable-ext.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -71,26 +40,23 @@
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    /* Sage paper, white cards, lime accent; text on lime is ink, and gold
-       text/lines (links, selected outlines) use --zl-accent-ink instead. */
-    --zener-gold: 216 252 120;
-    --zener-secondary: 232 235 226;
-    --zener-black: 243 244 239;
-    --zener-background: 243 244 239;
+    --zener-gold: 176 104 30;
+    --zener-secondary: 240 240 240;
+    --zener-black: 255 255 255;
+    --zener-background: 255 255 255;
     --zener-surface: 255 255 255;
-    --zener-panel: 236 240 229;
-    --zener-border: 225 229 218;
+    --zener-panel: 250 246 240;
+    --zener-border: 229 229 229;
     --zener-success: 21 128 61;
     --zener-danger: 200 30 30;
     --zener-warn: 161 98 7;
-    --zener-text: 27 31 23;
-    --zener-muted: 94 102 87;
-    --zl-white: 27 31 23;
-    --zl-accent-ink: 62 90 28;
-    --zl-shadow: 0 1px 2px rgba(27, 31, 23, 0.05);
+    --zener-text: 17 17 17;
+    --zener-muted: 100 100 100;
+    --zl-white: 17 17 17;
+    --zl-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     --zl-page: rgb(var(--zener-black));
-    --zl-wallet: linear-gradient(135deg, #ffffff 0%, #f5f7f0 45%, #e4ebd7 100%);
-    --zl-scroll: #cfd3c6 transparent;
+    --zl-wallet: rgb(var(--zener-gold) / 0.07);
+    --zl-scroll: #cfcfcf transparent;
   }
 }
 
@@ -145,58 +111,11 @@ body {
   .text-white\/70:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.78); }
   .text-white\/75:not(.theme-dark *),
   .text-white\/80:not(.theme-dark *) { color: rgb(var(--zl-white) / 0.85); }
-  /* Lime fills carry ink text; green and red fills keep white. */
-  .bg-zener-gold.text-black:not(.theme-dark *) { color: rgb(var(--zener-text)); }
+  /* Gold buttons: the light-mode gold is dark enough for white text, which
+     reads cleaner on white pages; dark mode keeps black on the brighter gold. */
+  .bg-zener-gold.text-black:not(.theme-dark *),
   .bg-zener-success.text-black:not(.theme-dark *),
   .bg-zener-danger.text-black:not(.theme-dark *) { color: #fff; }
-  /* Lime is a fill colour only: as text or a line it turns olive. */
-  .text-zener-gold:not(.theme-dark *),
-  .hover\:text-zener-gold:hover:not(.theme-dark *),
-  .group:hover .group-hover\:text-zener-gold:not(.theme-dark *) { color: rgb(var(--zl-accent-ink)); }
-  .text-zener-gold\/70:not(.theme-dark *) { color: rgb(var(--zl-accent-ink) / 0.75); }
-  .border-zener-gold:not(.theme-dark *),
-  .border-zener-gold\/80:not(.theme-dark *),
-  .border-zener-gold\/70:not(.theme-dark *),
-  .border-zener-gold\/60:not(.theme-dark *),
-  .focus\:border-zener-gold\/60:focus:not(.theme-dark *),
-  .focus\:border-zener-gold\/70:focus:not(.theme-dark *),
-  .focus-within\:border-zener-gold\/60:focus-within:not(.theme-dark *),
-  .focus-within\:border-zener-gold\/70:focus-within:not(.theme-dark *) { border-color: rgb(var(--zl-accent-ink) / 0.7); }
-  .border-zener-gold\/50:not(.theme-dark *),
-  .border-zener-gold\/40:not(.theme-dark *),
-  .hover\:border-zener-gold\/50:hover:not(.theme-dark *),
-  .hover\:border-zener-gold\/40:hover:not(.theme-dark *),
-  .group:hover .group-hover\:border-zener-gold\/40:not(.theme-dark *) { border-color: rgb(var(--zl-accent-ink) / 0.4); }
-  .border-zener-gold\/30:not(.theme-dark *),
-  .border-zener-gold\/25:not(.theme-dark *) { border-color: rgb(var(--zl-accent-ink) / 0.25); }
-  .focus\:ring-zener-gold\/10:focus:not(.theme-dark *),
-  .focus-within\:ring-zener-gold\/10:focus-within:not(.theme-dark *),
-  .ring-zener-gold\/10:not(.theme-dark *) { --tw-ring-color: rgb(216 252 120 / 0.55); }
-  /* Cards are white on the sage page; fields and chips are soft sage. */
-  .bg-white\/\[0\.02\]:not(.theme-dark *),
-  .bg-white\/\[0\.03\]:not(.theme-dark *) { background-color: rgb(var(--zener-surface)); }
-  .bg-white\/\[0\.04\]:not(.theme-dark *),
-  .bg-white\/\[0\.05\]:not(.theme-dark *),
-  .bg-white\/\[0\.06\]:not(.theme-dark *) { background-color: rgb(var(--zener-secondary) / 0.7); }
-  /* Pill-shaped main buttons. */
-  button.bg-zener-gold:not(.theme-dark *),
-  a.bg-zener-gold:not(.theme-dark *) { border-radius: 9999px; }
-  /* Type. */
-  body:not(.theme-dark) { font-family: 'Inter', 'Satoshi', ui-sans-serif, system-ui, sans-serif; }
-  /* Headings and every large number (balances, totals): Space Grotesk. */
-  :is(h1, h2, h3, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"], [class*="text-[5"], [class*="text-[6"], [class*="text-[7"], [class*="text-[8"]):not(.theme-dark *) {
-    font-family: 'Space Grotesk', 'Satoshi', ui-sans-serif, sans-serif;
-    letter-spacing: -0.02em;
-  }
-  /* App tab bar: a floating white pill, the open tab on lime. */
-  .zl-tabbar:not(.theme-dark *) {
-    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
-    padding: 6px; gap: 2px; border: 1px solid rgb(var(--zener-border));
-    border-radius: 9999px; background: rgb(255 255 255 / 0.96);
-    box-shadow: 0 8px 30px rgba(27, 31, 23, 0.08);
-  }
-  .zl-tabbar > a:not(.theme-dark *) { height: 3.5rem; border-radius: 9999px; color: rgb(var(--zener-text) / 0.75); }
-  .zl-tabbar > a[aria-current='page']:not(.theme-dark *) { background: rgb(var(--zener-gold)); color: rgb(var(--zener-text)); }
   .placeholder\:text-white\/30:not(.theme-dark *)::placeholder,
   .placeholder\:text-white\/35:not(.theme-dark *)::placeholder,
   .placeholder\:text-white\/40:not(.theme-dark *)::placeholder { color: rgb(var(--zl-white) / 0.45); }
