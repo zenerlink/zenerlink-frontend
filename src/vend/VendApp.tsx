@@ -2897,6 +2897,8 @@ function MetersPage() {
   const [qr, setQr] = useState<ApiMeter | null>(null);
   const closeQr = useCallback(() => setQr(null), []);
   const [live, setLive] = useState<ApiMeter | null>(null);
+  // Live state of meters that report (Acrel), for the dot next to the number.
+  const [status, setStatus] = useState<Record<string, MeterLive | 'error'>>({});
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'));
 
@@ -2906,6 +2908,25 @@ function MetersPage() {
       .then((r) => setMeters(r.meters.filter((m) => m.provider_code !== 'ZIEON')))
       .catch((e) => setError(message(e)));
   }, []);
+
+  useEffect(() => {
+    const ids = (meters ?? []).filter((m) => m.provider_code === 'ACREL').map((m) => m.id);
+    if (!ids.length) return;
+    let stop = false;
+    const poll = () =>
+      ids.forEach((id) =>
+        account
+          .meterLive(id)
+          .then((x) => !stop && setStatus((st) => ({ ...st, [id]: x })))
+          .catch(() => !stop && setStatus((st) => ({ ...st, [id]: 'error' }))),
+      );
+    poll();
+    const t = window.setInterval(poll, 30000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, [meters]);
 
   // Orders come newest first, so the first match is the last purchase.
   const last = (m: ApiMeter) => (orders ?? []).find((o) => o.meter_number === m.meter_number && o.provider_code === m.provider_code);
@@ -2970,10 +2991,17 @@ function MetersPage() {
                       {m.provider_code === 'ACREL' ? (
                         <button type="button" onClick={() => setLive(m)} className="group text-left">
                           <span className="flex items-center gap-2 group-hover:underline">
-                            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zener-success opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-zener-success" /></span>
+                            <PowerDot live={status[m.id]} />
                             {m.meter_number}
                           </span>
-                          <span className="mt-0.5 block pl-4 text-[11px] font-semibold text-zener-success/80 group-hover:text-zener-success">Open dashboard</span>
+                          <span className="mt-0.5 block whitespace-nowrap pl-4 text-[11px] font-semibold text-white/45 group-hover:text-white">
+                            {(() => {
+                              const x = status[m.id];
+                              const d = x && x !== 'error' ? x : null;
+                              const st = !x ? '' : !d || !d.online ? 'Offline · ' : d.supply_on ? 'Power on · ' : 'Power off · ';
+                              return `${st}Open dashboard`;
+                            })()}
+                          </span>
                         </button>
                       ) : (
                         m.meter_number
@@ -3028,6 +3056,23 @@ function MetersPage() {
       )}
       {qr ? <MeterQrDialog meter={qr} onClose={closeQr} /> : null}
     </>
+  );
+}
+
+// PowerDot: green and pulsing while there is power, red when it is off,
+// grey when the meter is offline or not loaded yet. The label says which.
+function PowerDot({ live }: { live?: MeterLive | 'error' }) {
+  const d = live && live !== 'error' ? live : null;
+  const state = !live ? 'loading' : !d || !d.online ? 'offline' : d.supply_on ? 'on' : 'off';
+  const credit = d?.balance_kobo != null ? ` · ${naira(d.balance_kobo)} left` : '';
+  const label =
+    state === 'on' ? `Power on${credit}` : state === 'off' ? `Power off${credit}` : state === 'offline' ? 'Meter offline' : 'Checking the meter…';
+  const color = state === 'on' ? 'bg-zener-success' : state === 'off' ? 'bg-zener-danger' : 'bg-white/30';
+  return (
+    <span className="relative flex h-2 w-2 shrink-0" title={label} aria-label={label} role="img">
+      {state === 'on' ? <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zener-success opacity-60" /> : null}
+      <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
+    </span>
   );
 }
 
