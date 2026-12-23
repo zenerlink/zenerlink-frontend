@@ -360,6 +360,19 @@ export type GuestOrder = {
   credited?: boolean;
 };
 
+export type MeterLive = {
+  meter_number: string;
+  account_name: string;
+  room: string;
+  online: boolean;
+  supply_on: boolean | null;
+  balance_kobo: number | null;
+  kwh_left: number | null;
+  energy_used_kwh: number | null;
+  rate_kobo_per_kwh: number;
+  reported_at?: string;
+};
+
 export type BulkItem = { provider_code?: string; meter_number?: string; meter_type?: string; to_username?: string; amount_kobo: number };
 // failed: items not bought (and not charged); index: order id -> item position.
 export type BulkResult = { orders: GuestOrder[]; failed: { index: number; code: string; message: string }[]; index: Record<string, number> };
@@ -852,6 +865,9 @@ export const account = {
   changePassword: (current_password: string, new_password: string) =>
     request<void>('POST', '/v1/me/password', { current_password, new_password }),
   removeMeter: (id: string) => request<void>('DELETE', `/v1/meters/${encodeURIComponent(id)}`),
+  // A meter that reports live (Acrel): balance, power and a remote on/off.
+  meterLive: (id: string) => request<MeterLive>('GET', `/v1/meters/${encodeURIComponent(id)}/live`),
+  meterPower: (id: string, on: boolean) => request<MeterLive>('POST', `/v1/meters/${encodeURIComponent(id)}/power`, { on }),
   schedules: () => request<{ schedules: Schedule[] }>('GET', '/v1/schedules'),
   createSchedule: (
     input: {

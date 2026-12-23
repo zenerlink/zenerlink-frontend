@@ -40,6 +40,10 @@ import {
   BatteryCharging,
   Wrench,
   MessageSquare,
+  Power,
+  PowerOff,
+  RefreshCw,
+  Zap,
 } from 'lucide-react';
 import { brandedQr, brandedQrUrl } from './qr';
 import { ConfirmHost, askConfirm } from './confirm';
@@ -60,7 +64,7 @@ import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
 import { ApiError, account, api, bills, fix, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
-import type { ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
+import type { MeterLive, ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
 import { formatCurrency } from '../lib/format';
@@ -2892,6 +2896,7 @@ function MetersPage() {
   const { orders } = useOrders(100);
   const [qr, setQr] = useState<ApiMeter | null>(null);
   const closeQr = useCallback(() => setQr(null), []);
+  const [live, setLive] = useState<ApiMeter | null>(null);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).has('add'));
 
@@ -2939,6 +2944,7 @@ function MetersPage() {
         />
       ) : null}
       {error ? <ErrorBox text={error} /> : null}
+      {live ? <MeterDashboard meter={live} onClose={() => setLive(null)} /> : null}
       {meters === null ? <Spinner /> : meters.length === 0 ? (
         <Empty text="No saved meters yet. Add your meter to buy faster next time." action="Add meter" onAction={() => setAdding(true)} />
       ) : (
@@ -2959,12 +2965,26 @@ function MetersPage() {
                 const l = last(m);
                 return (
                   <tr key={m.id}>
-                    <td className="px-5 py-4 font-semibold text-zener-gold">{m.meter_number}</td>
+                    <td className="px-5 py-4 font-semibold text-zener-gold">
+                      {m.provider_code === 'ACREL' ? (
+                        <button type="button" onClick={() => setLive(m)} className="flex items-center gap-2 hover:underline">
+                          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zener-success opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-zener-success" /></span>
+                          {m.meter_number}
+                        </button>
+                      ) : (
+                        m.meter_number
+                      )}
+                    </td>
                     <td className="px-5 py-4 text-white/80">{m.customer_name || '—'}</td>
                     <td className="px-5 py-4 text-white/60">{m.provider_code}</td>
                     <td className="max-w-[200px] truncate px-5 py-4 text-white/45" title={m.address}>{m.address || '—'}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-right font-bold">{l ? naira(l.amount_kobo) : '—'}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-right">
+                      {m.provider_code === 'ACREL' ? (
+                        <button type="button" onClick={() => setLive(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-zener-success/30 px-3 py-1.5 text-xs font-bold text-zener-success hover:bg-zener-success/10">
+                          <Gauge size={13} /> Dashboard
+                        </button>
+                      ) : null}
                       <button type="button" onClick={() => setQr(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white">
                         <QrCode size={13} /> QR
                       </button>
@@ -2991,6 +3011,9 @@ function MetersPage() {
                     {l ? <span className="block text-xs text-white/35">Last: {naira(l.amount_kobo)}</span> : null}
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
+                    {m.provider_code === 'ACREL' ? (
+                      <button type="button" onClick={() => setLive(m)} aria-label="Meter dashboard" className="rounded-lg border border-zener-success/30 p-1.5 text-zener-success"><Gauge size={15} /></button>
+                    ) : null}
                     <button type="button" onClick={() => setQr(m)} aria-label="Meter QR code" className="rounded-lg border border-white/[0.1] p-1.5 text-white/70"><QrCode size={15} /></button>
                     <button type="button" onClick={() => nav(`/?meter_id=${m.id}`)} className="rounded-lg bg-zener-gold/10 px-3 py-1.5 text-xs font-bold text-zener-gold">Buy</button>
                     <button type="button" onClick={() => remove(m)} aria-label="Delete meter" className="rounded-lg p-1.5 text-white/35 hover:text-zener-danger">
@@ -3005,6 +3028,163 @@ function MetersPage() {
       )}
       {qr ? <MeterQrDialog meter={qr} onClose={closeQr} /> : null}
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Meter dashboard: a meter that reports live (Acrel). Credit and kWh left,
+// whether there is power, and a remote off / on. "On" hands the meter back
+// to its balance, so power only returns while there is credit.
+// ---------------------------------------------------------------------------
+
+function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => void }) {
+  const { nav } = useAcct();
+  const brand = useBrand();
+  const [d, setD] = useState<MeterLive | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+
+  const load = useCallback(() => {
+    account
+      .meterLive(meter.id)
+      .then((x) => {
+        setD(x);
+        setError('');
+      })
+      .catch((e) => setError(message(e)));
+  }, [meter.id]);
+  useEffect(() => {
+    setD(null);
+    load();
+    const t = window.setInterval(load, 20000);
+    return () => window.clearInterval(t);
+  }, [load]);
+
+  const power = async (on: boolean) => {
+    if (!on) {
+      const ok = await askConfirm({
+        title: 'Turn off this meter?',
+        message: 'The power at this meter goes off until you turn it back on. Your credit is kept.',
+        confirmLabel: 'Turn off',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      setD(await account.meterPower(meter.id, on));
+      setNote(on ? 'Turning on: the meter switches within a minute or two.' : 'Turning off: the meter switches within a minute or two.');
+      window.setTimeout(load, 15000);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const hasPower = !!d && d.online && d.supply_on === true;
+  const state = !d ? 'loading' : !d.online ? 'offline' : d.supply_on ? 'on' : 'off';
+  const kwh = d?.kwh_left ?? null;
+
+  return (
+    <section className={`${card} mb-6 p-4 sm:p-6`}>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-black tracking-tight">Meter dashboard</h2>
+          <p className="text-xs text-white/45">Live from the meter · updates every 20 seconds</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close dashboard" className="rounded-lg p-2 text-white/45 hover:bg-white/[0.06] hover:text-white">
+          <X size={18} />
+        </button>
+      </div>
+      {error ? <div className="mb-4"><ErrorBox text={error} /></div> : null}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <div className="relative min-h-[168px] w-full overflow-hidden rounded-2xl zl-wallet border border-zener-gold/25 px-4 pb-5 pt-4 sm:aspect-[1.6] sm:min-h-0 sm:px-5 sm:pb-8 sm:pt-5">
+            <span className="pointer-events-none absolute -bottom-8 -right-6 origin-bottom-right scale-75 text-zener-gold/[0.10] sm:scale-100">
+              <ZMark size={170} />
+            </span>
+            <div className="relative flex h-full flex-col justify-between gap-4">
+              <div className="flex min-w-0 items-center justify-between gap-3">
+                <span className="truncate text-[11px] font-black tracking-[0.25em] sm:text-[12px] sm:tracking-[0.3em]"><Wordmark name={brand.display_name} /></span>
+                <span className="shrink-0 text-[11px] font-semibold text-white/50">Meter</span>
+              </div>
+              <div>
+                <p className="whitespace-nowrap text-[clamp(22px,7vw,32px)] font-black leading-tight tracking-tight tabular-nums">
+                  {kwh === null ? '—' : `${kwh.toFixed(kwh < 10 ? 2 : 1)} kWh`}
+                </p>
+                <p className="text-sm font-semibold text-white/60">{d?.balance_kobo != null ? `${naira(d.balance_kobo)} credit left` : '\u00a0'}</p>
+              </div>
+              <div className="flex min-w-0 items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40">Meter</p>
+                  <p className="truncate font-mono text-sm font-semibold">{meter.meter_number}</p>
+                </div>
+                <p className="truncate text-right text-sm font-semibold text-white/70">{d?.account_name || meter.customer_name}</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2">
+            {hasPower || (d && d.supply_on) ? (
+              <QuickAction label={busy ? 'Working…' : 'Turn off'} onClick={() => void (!busy && power(false))} icon={busy ? <Loader2 size={19} className="animate-spin" /> : <PowerOff size={19} />} />
+            ) : (
+              <QuickAction label={busy ? 'Working…' : 'Turn on'} onClick={() => void (!busy && power(true))} icon={busy ? <Loader2 size={19} className="animate-spin" /> : <Power size={19} />} />
+            )}
+            <QuickAction label="Buy" onClick={() => nav(`/?meter_id=${meter.id}`)} icon={<ZMark size={18} />} />
+            <QuickAction label="Refresh" onClick={load} icon={<RefreshCw size={19} />} />
+          </div>
+          {note ? <p className="mt-3 text-center text-xs text-white/50">{note}</p> : null}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <div className={`flex flex-1 flex-col items-center justify-center rounded-2xl border p-6 text-center ${
+            state === 'on' ? 'border-zener-success/25 bg-zener-success/[0.05]' : state === 'off' ? 'border-zener-danger/25 bg-zener-danger/[0.05]' : 'border-white/[0.07] bg-white/[0.02]'
+          }`}>
+            <div className="relative grid h-28 w-28 place-items-center">
+              {state === 'on' ? (
+                <>
+                  <span className="absolute inset-0 animate-ping rounded-full bg-zener-success/25" />
+                  <span className="absolute inset-3 animate-pulse rounded-full bg-zener-success/20" />
+                </>
+              ) : null}
+              <span className={`relative grid h-16 w-16 place-items-center rounded-full ${
+                state === 'on' ? 'bg-zener-success text-black shadow-[0_0_40px_rgba(13,240,32,0.55)]' : state === 'off' ? 'bg-zener-danger/80 text-white' : 'bg-white/10 text-white/50'
+              }`}>
+                {state === 'loading' ? <Loader2 size={26} className="animate-spin" /> : state === 'off' ? <PowerOff size={26} /> : <Zap size={26} />}
+              </span>
+            </div>
+            <p className="mt-3 text-xl font-black">
+              {state === 'on' ? 'Power is on' : state === 'off' ? 'Power is off' : state === 'offline' ? 'Meter offline' : 'Checking…'}
+            </p>
+            <p className="mt-1 max-w-xs text-sm text-white/50">
+              {state === 'on'
+                ? 'Electricity is flowing at this meter.'
+                : state === 'off'
+                  ? d && (d.balance_kobo ?? 0) <= 0 ? 'The credit ran out. Buy electricity to turn it back on.' : 'Switched off. Tap Turn on to restore it.'
+                  : state === 'offline'
+                    ? "We can't reach the meter right now. It may have no signal or no supply."
+                    : ''}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+              <p className="text-xs text-white/45">Energy used</p>
+              <p className="mt-1 font-bold tabular-nums">{d?.energy_used_kwh != null ? `${d.energy_used_kwh.toFixed(2)} kWh` : '—'}</p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+              <p className="text-xs text-white/45">Price</p>
+              <p className="mt-1 font-bold tabular-nums">{d ? `${naira(d.rate_kobo_per_kwh)}/kWh` : '—'}</p>
+            </div>
+            <div className="col-span-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+              <p className="text-xs text-white/45">Last report from the meter</p>
+              <p className="mt-1 font-bold">{d?.reported_at ? shortDate(d.reported_at) : '—'}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
