@@ -2949,14 +2949,15 @@ function MetersPage() {
         <Empty text="No saved meters yet. Add your meter to buy faster next time." action="Add meter" onAction={() => setAdding(true)} />
       ) : (
         <div className={`${card} overflow-hidden`}>
-          <table className="hidden w-full text-sm md:table">
+          <div className="hidden overflow-x-auto md:block">
+          <table className="w-full text-sm">
             <thead className="border-b border-white/[0.07] text-left text-xs font-semibold text-white/40">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Meter number</th>
-                <th className="px-5 py-3.5 font-semibold">Name</th>
-                <th className="px-5 py-3.5 font-semibold">DisCo</th>
-                <th className="px-5 py-3.5 font-semibold">Address</th>
-                <th className="px-5 py-3.5 text-right font-semibold">Last purchased</th>
+                <th className="px-4 py-3.5 font-semibold">Name</th>
+                <th className="px-4 py-3.5 font-semibold">DisCo</th>
+                <th className="px-4 py-3.5 font-semibold">Address</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">Last purchased</th>
                 <th className="px-5 py-3.5" />
               </tr>
             </thead>
@@ -2978,11 +2979,11 @@ function MetersPage() {
                         m.meter_number
                       )}
                     </td>
-                    <td className="px-5 py-4 text-white/80">{m.customer_name || '—'}</td>
-                    <td className="px-5 py-4 text-white/60">{m.provider_code}</td>
-                    <td className="max-w-[200px] truncate px-5 py-4 text-white/45" title={m.address}>{m.address || '—'}</td>
-                    <td className="whitespace-nowrap px-5 py-4 text-right font-bold">{l ? naira(l.amount_kobo) : '—'}</td>
-                    <td className="whitespace-nowrap px-5 py-4 text-right">
+                    <td className="max-w-[170px] truncate px-4 py-4 text-white/80" title={m.customer_name}>{m.customer_name || '—'}</td>
+                    <td className="px-4 py-4 text-white/60">{m.provider_code}</td>
+                    <td className="max-w-[160px] truncate px-4 py-4 text-white/45" title={m.address}>{m.address || '—'}</td>
+                    <td className="whitespace-nowrap px-4 py-4 text-right font-bold">{l ? naira(l.amount_kobo) : '—'}</td>
+                    <td className="whitespace-nowrap py-4 pl-2 pr-5 text-right">
                       <button type="button" onClick={() => setQr(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white">
                         <QrCode size={13} /> QR
                       </button>
@@ -2998,6 +2999,7 @@ function MetersPage() {
               })}
             </tbody>
           </table>
+          </div>
           <ul className="divide-y divide-white/[0.06] md:hidden">
             {meters.map((m) => {
               const l = last(m);
