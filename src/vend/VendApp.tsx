@@ -3173,10 +3173,15 @@ function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => vo
           </div>
           <div className="mt-4 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2">
             {state === 'offline' ? (
-              <div className="flex min-w-0 flex-col items-center gap-2 opacity-40" title="The meter is offline">
+              <button
+                type="button"
+                onClick={() => setNote("The meter is offline, so it can't receive commands right now. It reconnects by itself once it has signal; try again then.")}
+                className="flex min-w-0 flex-col items-center gap-2 opacity-50"
+                title="The meter is offline"
+              >
                 <span className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 sm:h-12 sm:w-12"><Power size={19} /></span>
                 <span className="text-xs font-semibold text-white/60">Offline</span>
-              </div>
+              </button>
             ) : hasPower || (d && d.supply_on) ? (
               <QuickAction label={busy ? 'Working…' : 'Turn off'} onClick={() => void (!busy && power(false))} icon={busy ? <Loader2 size={19} className="animate-spin" /> : <PowerOff size={19} />} />
             ) : (
@@ -3214,7 +3219,7 @@ function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => vo
                 : state === 'off'
                   ? d && (d.balance_kobo ?? 0) <= 0 ? 'The credit ran out. Buy electricity to turn it back on.' : 'Switched off. Tap Turn on to restore it.'
                   : state === 'offline'
-                    ? "We can't reach the meter, so it can't be turned on or off right now. Check it has supply and signal; it reconnects by itself."
+                    ? `${d?.reported_at ? `Last seen ${shortDate(d.reported_at)} with power ${d.supply_on ? 'on' : 'off'}. ` : ''}We can't reach the meter right now, so it can't be switched until it reconnects. Check it has signal.`
                     : ''}
             </p>
           </div>
