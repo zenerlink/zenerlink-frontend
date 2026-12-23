@@ -956,6 +956,13 @@ function BuyPage({
         setProvider(
           (p) => r.discos.find((d) => d.provider_code === p)?.provider_code || r.discos.find((d) => d.provider_code === 'AEDC')?.provider_code || r.discos[0]?.provider_code || '',
         );
+        // Test-only providers for listed accounts (the Acrel meter); usually none.
+        account
+          .orderProviders()
+          .then((x) => {
+            if (x.discos.length) setDiscos((ds) => [...ds.filter((d) => !x.discos.some((e) => e.provider_code === d.provider_code)), ...x.discos]);
+          })
+          .catch(() => undefined);
       })
       .catch((e) => setError(message(e)));
     api
@@ -1018,7 +1025,7 @@ function BuyPage({
     const t = window.setTimeout(async () => {
       setVerifying(true);
       try {
-        const m = await guest.verify(provider, meterNumber, meterType);
+        const m = provider === 'ACREL' ? await account.verifyOrder(provider, meterNumber, meterType) : await guest.verify(provider, meterNumber, meterType);
         if (live) setMeter(m);
       } catch (e) {
         if (live) setVerifyError(message(e));
@@ -4283,11 +4290,13 @@ function OrderView({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black tracking-tight sm:text-[28px]">
-          {used ? 'Token used' : done ? 'Your token is ready' : transfer ? `Transfer ${naira(transfer.amount_kobo ?? order.amount_kobo)}` : pending ? 'Almost there' : 'Purchase update'}
+          {used ? 'Token used' : done && order.credited ? 'Meter credited' : done ? 'Your token is ready' : transfer ? `Transfer ${naira(transfer.amount_kobo ?? order.amount_kobo)}` : pending ? 'Almost there' : 'Purchase update'}
         </h1>
         <p className="mt-1 text-sm text-white/45">
           {used
             ? `Loaded on your meter ${shortDate(order.token_loaded_at!)}. Entering it again will show "Used".`
+            : done && order.credited
+            ? 'No token needed: the meter updates by itself.'
             : done
             ? 'Enter the 20-digit token on your meter keypad to load the units.'
             : transfer
@@ -4298,7 +4307,9 @@ function OrderView({
         </p>
       </div>
       {done && order.paid_at ? <VendProgress disco={order.provider_code} paidAt={order.paid_at} vendedAt={order.vended_at} done /> : null}
-      {done && order.token ? (
+      {done && order.credited ? (
+        <p className="rounded-2xl border border-zener-success/30 bg-zener-success/[0.06] p-6 text-sm">{order.message || 'Your meter was credited.'}</p>
+      ) : done && order.token ? (
         <div className={`rounded-2xl border p-6 text-center ${used ? 'border-white/[0.08] bg-white/[0.02]' : 'border-zener-gold/30 bg-zener-gold/[0.06]'}`}>
           <p className="flex items-center justify-center gap-2 text-xs font-semibold text-white/45">
             Electricity token

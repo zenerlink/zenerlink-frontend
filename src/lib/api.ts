@@ -356,6 +356,8 @@ export type GuestOrder = {
   token_loaded_at?: string;
   // What the customer says the meter shows instead.
   token_problem?: TokenProblem;
+  // The money went straight onto the meter's balance (Acrel test meter): no token.
+  credited?: boolean;
 };
 
 export type BulkItem = { provider_code?: string; meter_number?: string; meter_type?: string; to_username?: string; amount_kobo: number };
@@ -821,6 +823,10 @@ export const account = {
     },
     idempotencyKey: string,
   ) => request<GuestOrder>('POST', '/v1/orders', input, { 'Idempotency-Key': idempotencyKey }),
+  // Providers only this account may use (usually none), on top of the public DisCo list.
+  orderProviders: () => request<{ discos: Disco[] }>('GET', '/v1/orders/providers'),
+  verifyOrder: (provider_code: string, meter_number: string, meter_type: string) =>
+    request<PublicMeter>('POST', '/v1/orders/verify', { provider_code, meter_number, meter_type }),
   share: (id: string) => request<{ code: string; expires_at: string }>('POST', `/v1/orders/${encodeURIComponent(id)}/share`),
   resend: (id: string) => request<{ sent_to: string }>('POST', `/v1/orders/${encodeURIComponent(id)}/resend`),
   cancel: (id: string) => request<GuestOrder>('POST', `/v1/orders/${encodeURIComponent(id)}/cancel`),
