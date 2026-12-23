@@ -2967,9 +2967,12 @@ function MetersPage() {
                   <tr key={m.id}>
                     <td className="px-5 py-4 font-semibold text-zener-gold">
                       {m.provider_code === 'ACREL' ? (
-                        <button type="button" onClick={() => setLive(m)} className="flex items-center gap-2 hover:underline">
-                          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zener-success opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-zener-success" /></span>
-                          {m.meter_number}
+                        <button type="button" onClick={() => setLive(m)} className="group text-left">
+                          <span className="flex items-center gap-2 group-hover:underline">
+                            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-zener-success opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-zener-success" /></span>
+                            {m.meter_number}
+                          </span>
+                          <span className="mt-0.5 block pl-4 text-[11px] font-semibold text-zener-success/80 group-hover:text-zener-success">Open dashboard</span>
                         </button>
                       ) : (
                         m.meter_number
@@ -2980,11 +2983,6 @@ function MetersPage() {
                     <td className="max-w-[200px] truncate px-5 py-4 text-white/45" title={m.address}>{m.address || '—'}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-right font-bold">{l ? naira(l.amount_kobo) : '—'}</td>
                     <td className="whitespace-nowrap px-5 py-4 text-right">
-                      {m.provider_code === 'ACREL' ? (
-                        <button type="button" onClick={() => setLive(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-zener-success/30 px-3 py-1.5 text-xs font-bold text-zener-success hover:bg-zener-success/10">
-                          <Gauge size={13} /> Dashboard
-                        </button>
-                      ) : null}
                       <button type="button" onClick={() => setQr(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white">
                         <QrCode size={13} /> QR
                       </button>
