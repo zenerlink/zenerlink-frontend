@@ -3172,7 +3172,12 @@ function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => vo
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-1.5 sm:mt-5 sm:gap-2">
-            {hasPower || (d && d.supply_on) ? (
+            {state === 'offline' ? (
+              <div className="flex min-w-0 flex-col items-center gap-2 opacity-40" title="The meter is offline">
+                <span className="grid h-11 w-11 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.04] text-white/60 sm:h-12 sm:w-12"><Power size={19} /></span>
+                <span className="text-xs font-semibold text-white/60">Offline</span>
+              </div>
+            ) : hasPower || (d && d.supply_on) ? (
               <QuickAction label={busy ? 'Working…' : 'Turn off'} onClick={() => void (!busy && power(false))} icon={busy ? <Loader2 size={19} className="animate-spin" /> : <PowerOff size={19} />} />
             ) : (
               <QuickAction label={busy ? 'Working…' : 'Turn on'} onClick={() => void (!busy && power(true))} icon={busy ? <Loader2 size={19} className="animate-spin" /> : <Power size={19} />} />
@@ -3209,7 +3214,7 @@ function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => vo
                 : state === 'off'
                   ? d && (d.balance_kobo ?? 0) <= 0 ? 'The credit ran out. Buy electricity to turn it back on.' : 'Switched off. Tap Turn on to restore it.'
                   : state === 'offline'
-                    ? "We can't reach the meter right now. It may have no signal or no supply."
+                    ? "We can't reach the meter, so it can't be turned on or off right now. Check it has supply and signal; it reconnects by itself."
                     : ''}
             </p>
           </div>
