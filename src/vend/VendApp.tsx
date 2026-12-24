@@ -43,7 +43,6 @@ import {
   Power,
   PowerOff,
   RefreshCw,
-  Zap,
 } from 'lucide-react';
 import { brandedQr, brandedQrUrl } from './qr';
 import { ConfirmHost, askConfirm } from './confirm';
@@ -3194,34 +3193,29 @@ function MeterDashboard({ meter, onClose }: { meter: ApiMeter; onClose: () => vo
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className={`flex flex-1 flex-col items-center justify-center rounded-2xl border p-6 text-center ${
-            state === 'on' ? 'border-zener-success/25 bg-zener-success/[0.05]' : state === 'off' ? 'border-zener-danger/25 bg-zener-danger/[0.05]' : 'border-white/[0.07] bg-white/[0.02]'
-          }`}>
-            <div className="relative grid h-28 w-28 place-items-center">
-              {state === 'on' ? (
-                <>
-                  <span className="absolute inset-0 animate-ping rounded-full bg-zener-success/25" />
-                  <span className="absolute inset-3 animate-pulse rounded-full bg-zener-success/20" />
-                </>
-              ) : null}
-              <span className={`relative grid h-16 w-16 place-items-center rounded-full ${
-                state === 'on' ? 'bg-zener-success text-black shadow-[0_0_40px_rgba(13,240,32,0.55)]' : state === 'off' ? 'bg-zener-danger/80 text-white' : 'bg-white/10 text-white/50'
-              }`}>
-                {state === 'loading' ? <Loader2 size={26} className="animate-spin" /> : state === 'off' ? <PowerOff size={26} /> : <Zap size={26} />}
-              </span>
+          <div className="flex flex-1 flex-col justify-center rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+            <div className="flex items-center gap-2.5">
+              {state === 'loading' ? (
+                <Loader2 size={12} className="animate-spin text-white/40" />
+              ) : (
+                <span className="relative flex h-2.5 w-2.5">
+                  {state === 'on' ? <span className="absolute inset-0 animate-ping rounded-full bg-zener-success/60" /> : null}
+                  <span className={`relative h-2.5 w-2.5 rounded-full ${state === 'on' ? 'bg-zener-success' : state === 'off' ? 'bg-zener-danger' : 'bg-white/30'}`} />
+                </span>
+              )}
+              <p className="text-sm font-semibold">
+                {state === 'on' ? 'Power is on' : state === 'off' ? 'Power is off' : state === 'offline' ? 'Meter offline' : 'Checking…'}
+              </p>
             </div>
-            <p className="mt-3 text-xl font-black">
-              {state === 'on' ? 'Power is on' : state === 'off' ? 'Power is off' : state === 'offline' ? 'Meter offline' : 'Checking…'}
-            </p>
-            <p className="mt-1 max-w-xs text-sm text-white/50">
-              {state === 'on'
-                ? 'Electricity is flowing at this meter.'
-                : state === 'off'
-                  ? d && (d.balance_kobo ?? 0) <= 0 ? 'The credit ran out. Buy electricity to turn it back on.' : 'Switched off. Tap Turn on to restore it.'
-                  : state === 'offline'
-                    ? `${d?.reported_at ? `Last seen ${shortDate(d.reported_at)} with power ${d.supply_on ? 'on' : 'off'}. ` : ''}We can't reach the meter right now, so it can't be switched until it reconnects. Check it has signal.`
-                    : ''}
-            </p>
+            {state !== 'loading' ? (
+              <p className="mt-1.5 text-xs leading-relaxed text-white/45">
+                {state === 'on'
+                  ? 'Electricity is flowing at this meter.'
+                  : state === 'off'
+                    ? d && (d.balance_kobo ?? 0) <= 0 ? 'The credit ran out. Buy electricity to turn it back on.' : 'Switched off. Tap Turn on to restore it.'
+                    : `${d?.reported_at ? `Last seen ${shortDate(d.reported_at)} with power ${d.supply_on ? 'on' : 'off'}. ` : ''}We can't reach the meter right now, so it can't be switched until it reconnects. Check it has signal.`}
+              </p>
+            ) : null}
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
