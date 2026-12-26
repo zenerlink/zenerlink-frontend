@@ -38,6 +38,7 @@ import {
   UserRound,
   Wallet,
   Landmark,
+  Globe,
   CreditCard,
   BatteryCharging,
   Wrench,
@@ -890,7 +891,7 @@ function BuyPage({
   const [verifying, setVerifying] = useState(false);
   // "Buy again" passes the last amount (whole naira).
   const [amount, setAmount] = useState(() => (prefillAmount && /^\d{1,7}$/.test(prefillAmount) ? prefillAmount : ''));
-  const [method, setMethod] = useState<'checkout' | 'wallet' | 'card'>(payWallet ? 'wallet' : 'checkout');
+  const [method, setMethod] = useState<'checkout' | 'wallet' | 'card' | 'intl_card'>(payWallet ? 'wallet' : 'checkout');
   // Auto-buy: buy from the wallet later, on a date and time, or every day,
   // week or month. 'now' is an ordinary purchase.
   const [repeat, setRepeat] = useState<'now' | Frequency>('now');
@@ -1084,13 +1085,16 @@ function BuyPage({
   const fee = disco ? koboToNaira(disco.service_fee_kobo) : 0;
   // Convenience fee by payment method, added on top of the electricity amount.
   // A card from abroad pays a percentage too (Paystack's foreign card cost).
-  const feeFor = (m: 'checkout' | 'wallet' | 'card') =>
-    m === 'card'
-      ? koboToNaira((disco?.card_fee_kobo ?? 0) + Math.ceil((nairaToKobo(Number(amount) || 0) * (disco?.card_fee_bps ?? 0)) / 10000))
-      : koboToNaira((m === 'wallet' ? disco?.wallet_fee_kobo : disco?.checkout_fee_kobo) ?? 0);
+  const pct = (bps = 0) => Math.ceil((nairaToKobo(Number(amount) || 0) * bps) / 10000);
+  const feeFor = (m: 'checkout' | 'wallet' | 'card' | 'intl_card') =>
+    m === 'intl_card'
+      ? koboToNaira((disco?.card_fee_kobo ?? 0) + pct(disco?.card_fee_bps))
+      : m === 'card'
+        ? koboToNaira(Math.min((disco?.local_card_fee_kobo ?? 0) + pct(disco?.local_card_fee_bps), disco?.local_card_fee_max_kobo ?? Infinity))
+        : koboToNaira((m === 'wallet' ? disco?.wallet_fee_kobo : disco?.checkout_fee_kobo) ?? 0);
   const methodFee = feeFor(repeating ? 'wallet' : method);
   // Buyers abroad (or paying by foreign card) also see the price in their currency.
-  const fx = useFx(apiBase, method === 'card');
+  const fx = useFx(apiBase, method === 'intl_card');
   // A saved meter can send every token to family too.
   const sendTo = saved.find((m) => m.meter_number === meterNumber && m.provider_code === provider)?.send_token_to;
   const amountOk = Number.isFinite(value) && value >= minNaira && value <= maxNaira;
@@ -1476,14 +1480,23 @@ function BuyPage({
                   sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
                 />
                 {disco?.card_available ? (
-                  <MethodOption
-                    active={method === 'card'}
-                    onClick={() => setMethod('card')}
-                    icon={CreditCard}
-                    title="Card"
-                    sub={`Fee ${(disco.card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
-                    right={<CardBrands />}
-                  />
+                  <>
+                    <MethodOption
+                      active={method === 'card'}
+                      onClick={() => setMethod('card')}
+                      icon={CreditCard}
+                      title="Card"
+                      sub={`Fee ${(disco.local_card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.local_card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
+                    />
+                    <MethodOption
+                      active={method === 'intl_card'}
+                      onClick={() => setMethod('intl_card')}
+                      icon={Globe}
+                      title="International payments"
+                      sub={`Fee ${(disco.card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
+                      right={<CardBrands />}
+                    />
+                  </>
                 ) : null}
               </MethodList>
               {walletShort ? (

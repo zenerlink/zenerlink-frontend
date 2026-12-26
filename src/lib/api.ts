@@ -329,7 +329,7 @@ export const api = {
 };
 
 // ---- Guest checkout (production buy-only site) ----
-export type Disco = { provider_code: string; provider_name: string; logo_url?: string; min_purchase_kobo: number; max_purchase_kobo: number; service_fee_kobo: number; checkout_fee_kobo?: number; wallet_fee_kobo?: number; card_available?: boolean; card_fee_bps?: number; card_fee_kobo?: number; rate_kobo_per_kwh?: number; vat_bps?: number };
+export type Disco = { provider_code: string; provider_name: string; logo_url?: string; min_purchase_kobo: number; max_purchase_kobo: number; service_fee_kobo: number; checkout_fee_kobo?: number; wallet_fee_kobo?: number; card_available?: boolean; card_fee_bps?: number; card_fee_kobo?: number; local_card_fee_bps?: number; local_card_fee_kobo?: number; local_card_fee_max_kobo?: number; rate_kobo_per_kwh?: number; vat_bps?: number };
 export type PublicMeter = { verified: boolean; customer_name: string; address: string; meter_type: string; message?: string };
 export type TokenProblem = 'reject' | 'used' | 'key_change' | 'wrong_meter' | 'other';
 
@@ -836,8 +836,8 @@ export const account = {
       // Buy for another customer by @username instead of a meter number
       to_username?: string;
       amount_kobo: number;
-      // card: the card page only, with the card fee (cards from abroad)
-      payment_method?: 'checkout' | 'wallet' | 'card';
+      // card / intl_card: the card page only, with the Nigerian or international card fee
+      payment_method?: 'checkout' | 'wallet' | 'card' | 'intl_card';
       deliver_to?: DeliverTo;
     },
     idempotencyKey: string,
