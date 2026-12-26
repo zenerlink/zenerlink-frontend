@@ -37,6 +37,8 @@ import {
   Tv,
   UserRound,
   Wallet,
+  Landmark,
+  CreditCard,
   BatteryCharging,
   Wrench,
   MessageSquare,
@@ -62,6 +64,7 @@ import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
+import type { LucideIcon } from 'lucide-react';
 import { ApiError, account, api, apiBase, bills, fix, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
 import { useFx } from '../lib/fx';
 import type { MeterLive, ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
@@ -1440,12 +1443,15 @@ function BuyPage({
 
           {repeating ? (
             <Field label="Pay with" tour="pay-with">
-              <MethodOption
-                active
-                onClick={() => undefined}
-                title="Wallet"
-                sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
-              />
+              <MethodList>
+                <MethodOption
+                  active
+                  onClick={() => undefined}
+                  icon={Wallet}
+                  title="Wallet"
+                  sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
+                />
+              </MethodList>
               {walletKobo !== null && amountOk && nairaToKobo(total) > walletKobo ? (
                 <p className="mt-2 text-sm text-zener-warn">
                   Fund your wallet before the first date.{' '}
@@ -1455,30 +1461,32 @@ function BuyPage({
             </Field>
           ) : (
             <Field label="Pay with" tour="pay-with">
-              <div className="grid gap-2 sm:grid-cols-2">
+              <MethodList>
                 <MethodOption
                   active={method === 'checkout'}
                   onClick={() => setMethod('checkout')}
+                  icon={checkoutKind === 'transfer' ? Landmark : CreditCard}
                   title={checkoutKind === 'transfer' ? 'Bank transfer' : 'Card, transfer or USSD'}
-                  sub={`${checkoutKind === 'transfer' ? 'Pay from any bank app' : 'Secure checkout'}`}
+                  sub={`${checkoutKind === 'transfer' ? 'Pay from any bank app' : 'Secure checkout'} · fee ${formatCurrency(feeFor('checkout'))}`}
                 />
                 <MethodOption
                   active={method === 'wallet'}
                   onClick={() => setMethod('wallet')}
+                  icon={Wallet}
                   title="Wallet"
                   sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
                 />
                 {disco?.card_available ? (
-                  <div className="sm:col-span-2">
-                    <MethodOption
-                      active={method === 'card'}
-                      onClick={() => setMethod('card')}
-                      title="Card from abroad"
-                      sub={`Visa or Mastercard from any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
-                    />
-                  </div>
+                  <MethodOption
+                    active={method === 'card'}
+                    onClick={() => setMethod('card')}
+                    icon={CreditCard}
+                    title="Card from abroad"
+                    sub={`Any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
+                    right={<CardBrands />}
+                  />
                 ) : null}
-              </div>
+              </MethodList>
               {method === 'card' ? (
                 <p className="mt-2 text-xs text-white/40">
                   You pay in naira; your bank converts it.{fx && amountOk ? ` ${formatCurrency(total)} is ${fx(total).replace('≈ ', 'about ')} today.` : ''}
@@ -2022,15 +2030,16 @@ function PayRequestPage({ code }: { code: string }) {
       ) : (
         <div className={`${card} space-y-5 p-6`}>
           <Field label="Pay with">
-            <div className="grid gap-2 sm:grid-cols-2">
+            <MethodList>
               <MethodOption
                 active={method === 'checkout'}
                 onClick={() => setMethod('checkout')}
+                icon={checkoutKind === 'transfer' ? Landmark : CreditCard}
                 title={checkoutKind === 'transfer' ? 'Bank transfer' : 'Card, transfer or USSD'}
                 sub={checkoutKind === 'transfer' ? 'Pay from any bank app' : 'Secure checkout'}
               />
-              <MethodOption active={method === 'wallet'} onClick={() => setMethod('wallet')} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
-            </div>
+              <MethodOption active={method === 'wallet'} onClick={() => setMethod('wallet')} icon={Wallet} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
+            </MethodList>
             {short ? (
               <p className="mt-2 text-sm text-zener-warn">
                 Your wallet balance is too low.{' '}
@@ -2388,7 +2397,9 @@ function BillsPage({ kind }: { kind: 'phone' | 'cable' }) {
               )}
 
               <Field label="Pay with">
-                <MethodOption active onClick={() => undefined} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
+                <MethodList>
+                  <MethodOption active onClick={() => undefined} icon={Wallet} title="Wallet" sub={walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`} />
+                </MethodList>
                 {short ? (
                   <p className="mt-2 text-sm text-zener-warn">
                     Your wallet balance is too low.{' '}
@@ -2512,21 +2523,66 @@ function UnitsCard({ orders }: { orders: GuestOrder[] }) {
   );
 }
 
-function MethodOption({ active, onClick, title, sub }: { active: boolean; onClick: () => void; title: string; sub: string }) {
+// Card brands we take on the card page (Amex is off at Paystack).
+function CardBrands() {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5" aria-label="Visa and Mastercard accepted">
+      <span className="grid h-6 w-10 place-items-center rounded bg-white">
+        <svg viewBox="0 0 48 16" className="h-3" aria-hidden="true">
+          <text x="24" y="13.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="16" fontStyle="italic" fontWeight="900" fill="#1A1F71" letterSpacing="-0.5">
+            VISA
+          </text>
+        </svg>
+      </span>
+      <span className="grid h-6 w-10 place-items-center rounded bg-white">
+        <svg viewBox="0 0 38 24" className="h-4" aria-hidden="true">
+          <circle cx="13" cy="12" r="9" fill="#EB001B" />
+          <circle cx="25" cy="12" r="9" fill="#F79E1B" />
+          <path d="M19 5.3a9 9 0 0 1 0 13.4 9 9 0 0 1 0-13.4z" fill="#FF5F00" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+// Pay-with choices: a list of rows, each with an icon tile, like a
+// checkout's payment list. Rows go inside a MethodList.
+function MethodList({ children }: { children: React.ReactNode }) {
+  return <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.09]">{children}</div>;
+}
+
+function MethodOption({
+  active,
+  onClick,
+  title,
+  sub,
+  icon: Icon,
+  right,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title: string;
+  sub: string;
+  icon: LucideIcon;
+  right?: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
-        active ? 'border-zener-gold/60 bg-zener-gold/[0.07]' : 'border-white/[0.09] hover:border-white/20'
-      }`}
+      aria-pressed={active}
+      className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition ${active ? 'bg-zener-gold/[0.07]' : 'hover:bg-white/[0.03]'}`}
     >
-      <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${active ? 'border-zener-gold' : 'border-white/30'}`}>
-        {active ? <span className="h-2 w-2 rounded-full bg-zener-gold" /> : null}
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${active ? 'bg-zener-gold/15 text-zener-gold' : 'bg-white/[0.06] text-white/60'}`}>
+        <Icon size={19} strokeWidth={1.8} />
       </span>
-      <span>
+      <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-white/90">{title}</span>
         <span className="block text-xs text-white/40">{sub}</span>
+      </span>
+      {right}
+      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${active ? 'border-zener-gold bg-zener-gold' : 'border-white/25'}`}>
+        {active ? <Check size={12} strokeWidth={3.5} className="text-black" /> : null}
       </span>
     </button>
   );
