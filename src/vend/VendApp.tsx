@@ -1482,7 +1482,7 @@ function BuyPage({
                     onClick={() => setMethod('card')}
                     icon={CreditCard}
                     title="Card"
-                    sub={`Visa or Mastercard, from any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
+                    sub={`Fee ${(disco.card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
                     right={<CardBrands />}
                   />
                 ) : null}
