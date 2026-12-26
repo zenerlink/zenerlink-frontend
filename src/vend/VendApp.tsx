@@ -1327,7 +1327,6 @@ function BuyPage({
             ) : meter?.verified ? (
               <p className="mt-2 text-sm">
                 <span className="font-semibold text-white">{meter.customer_name}</span>
-                {meter.address ? <span className="text-white/40"> · {meter.address}</span> : null}
               </p>
             ) : verifyError ? (
               <p className="mt-2 text-sm text-zener-danger">{verifyError}</p>
@@ -1487,13 +1486,6 @@ function BuyPage({
                   />
                 ) : null}
               </MethodList>
-              {method === 'card' ? (
-                <p className="mt-2 text-xs text-white/40">
-                  {amountOk
-                    ? `Your card is charged ${formatCurrency(total)}${fx ? ` (${fx(total).replace('≈ ', 'about ')})` : ''}. A card from abroad works too: it shows in your own currency on your statement, at your bank's rate.`
-                    : 'A card from abroad works too: it shows in your own currency on your statement, at your bank\u2019s rate.'}
-                </p>
-              ) : null}
               {walletShort ? (
                 <p className="mt-2 text-sm text-zener-warn">
                   Your wallet balance is too low.{' '}
@@ -2955,7 +2947,6 @@ function AddMeterDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
           {found?.verified ? (
             <p className="mt-2 text-sm">
               <span className="font-semibold text-white">{found.customer_name}</span>
-              {found.address ? <span className="text-white/40"> · {found.address}</span> : null}
             </p>
           ) : (
             <p className="mt-2 text-xs text-white/35">We confirm the account name with your DisCo.</p>
