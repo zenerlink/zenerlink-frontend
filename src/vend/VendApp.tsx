@@ -1481,8 +1481,8 @@ function BuyPage({
                     active={method === 'card'}
                     onClick={() => setMethod('card')}
                     icon={CreditCard}
-                    title="Card from abroad"
-                    sub={`Any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
+                    title="Card"
+                    sub={`Visa or Mastercard, from any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
                     right={<CardBrands />}
                   />
                 ) : null}
