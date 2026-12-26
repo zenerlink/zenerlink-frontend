@@ -1489,7 +1489,9 @@ function BuyPage({
               </MethodList>
               {method === 'card' ? (
                 <p className="mt-2 text-xs text-white/40">
-                  You pay in naira; your bank converts it.{fx && amountOk ? ` ${formatCurrency(total)} is ${fx(total).replace('≈ ', 'about ')} today.` : ''}
+                  {amountOk
+                    ? `Your card is charged ${formatCurrency(total)}${fx ? ` (${fx(total).replace('≈ ', 'about ')})` : ''}. A card from abroad works too: it shows in your own currency on your statement, at your bank's rate.`
+                    : 'A card from abroad works too: it shows in your own currency on your statement, at your bank\u2019s rate.'}
                 </p>
               ) : null}
               {walletShort ? (
