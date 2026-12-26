@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import VendRoot from './vend/VendApp';
 import { BusinessApp } from './vend/Business';
 import './styles/index.css';
+import { captureAttribution } from './lib/attribution';
+
+captureAttribution();
 
 // One build on every address. business.zenerlink.ng is the agent site
 // (Zenerlink Business: sign up, sign in, application status); everywhere

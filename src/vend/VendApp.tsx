@@ -62,7 +62,8 @@ import { discoLogo } from '../assets/discos';
 import { BILL_LOGOS } from '../assets/bills';
 import logo from '../assets/logo-icon-white.svg';
 import payrepMark from '../assets/payrep-mark.png';
-import { ApiError, account, api, bills, fix, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
+import { ApiError, account, api, apiBase, bills, fix, guest, koboToNaira, nairaToKobo, requests, setSignedOutHandler, units } from '../lib/api';
+import { useFx } from '../lib/fx';
 import type { MeterLive, ApiMeter, BankTransfer, Bill, Notification, BillProduct, BillService, Branding, DeliveryChannel, Disco, GuestOrder, OrderGroup, PaymentRequest, PublicMeter, Schedule, Frequency, User, UsernameMeter, WalletActivity, WalletEntry } from '../lib/api';
 import { BrandContext, fallbackBranding, useBrand } from '../lib/brand';
 import { applyBranding } from '../lib/theme';
@@ -886,7 +887,7 @@ function BuyPage({
   const [verifying, setVerifying] = useState(false);
   // "Buy again" passes the last amount (whole naira).
   const [amount, setAmount] = useState(() => (prefillAmount && /^\d{1,7}$/.test(prefillAmount) ? prefillAmount : ''));
-  const [method, setMethod] = useState<'checkout' | 'wallet'>(payWallet ? 'wallet' : 'checkout');
+  const [method, setMethod] = useState<'checkout' | 'wallet' | 'card'>(payWallet ? 'wallet' : 'checkout');
   // Auto-buy: buy from the wallet later, on a date and time, or every day,
   // week or month. 'now' is an ordinary purchase.
   const [repeat, setRepeat] = useState<'now' | Frequency>('now');
@@ -1079,8 +1080,16 @@ function BuyPage({
   const maxNaira = disco ? koboToNaira(disco.max_purchase_kobo) : 500000;
   const fee = disco ? koboToNaira(disco.service_fee_kobo) : 0;
   // Convenience fee by payment method, added on top of the electricity amount.
-  const feeFor = (m: 'checkout' | 'wallet') => koboToNaira((m === 'wallet' ? disco?.wallet_fee_kobo : disco?.checkout_fee_kobo) ?? 0);
+  // A card from abroad pays a percentage too (Paystack's foreign card cost).
+  const feeFor = (m: 'checkout' | 'wallet' | 'card') =>
+    m === 'card'
+      ? koboToNaira((disco?.card_fee_kobo ?? 0) + Math.ceil((nairaToKobo(Number(amount) || 0) * (disco?.card_fee_bps ?? 0)) / 10000))
+      : koboToNaira((m === 'wallet' ? disco?.wallet_fee_kobo : disco?.checkout_fee_kobo) ?? 0);
   const methodFee = feeFor(repeating ? 'wallet' : method);
+  // Buyers abroad (or paying by foreign card) also see the price in their currency.
+  const fx = useFx(apiBase, method === 'card');
+  // A saved meter can send every token to family too.
+  const sendTo = saved.find((m) => m.meter_number === meterNumber && m.provider_code === provider)?.send_token_to;
   const amountOk = Number.isFinite(value) && value >= minNaira && value <= maxNaira;
   // Typed but outside the DisCo's limits: say so at the field, not only on Pay.
   const amountBad = amount !== '' && value > 0 && !amountOk;
@@ -1459,7 +1468,22 @@ function BuyPage({
                   title="Wallet"
                   sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
                 />
+                {disco?.card_available ? (
+                  <div className="sm:col-span-2">
+                    <MethodOption
+                      active={method === 'card'}
+                      onClick={() => setMethod('card')}
+                      title="Card from abroad"
+                      sub={`Visa or Mastercard from any country · fee ${(disco.card_fee_bps ?? 0) / 100}% + ${formatCurrency(koboToNaira(disco.card_fee_kobo ?? 0))}`}
+                    />
+                  </div>
+                ) : null}
               </div>
+              {method === 'card' ? (
+                <p className="mt-2 text-xs text-white/40">
+                  You pay in naira; your bank converts it.{fx && amountOk ? ` ${formatCurrency(total)} is ${fx(total).replace('≈ ', 'about ')} today.` : ''}
+                </p>
+              ) : null}
               {walletShort ? (
                 <p className="mt-2 text-sm text-zener-warn">
                   Your wallet balance is too low.{' '}
@@ -1469,6 +1493,12 @@ function BuyPage({
             </Field>
           )}
 
+          {sendTo && !recipient ? (
+            <p className="flex items-center gap-2 text-xs text-white/45">
+              <Check size={14} className="shrink-0 text-zener-gold" />
+              <span className="min-w-0 break-words">The token will also be sent to +{sendTo}</span>
+            </p>
+          ) : null}
           {channels.includes('email') && user.email ? (
             <p className="flex items-center gap-2 text-xs text-white/45">
               <Check size={14} className="shrink-0 text-zener-gold" />
@@ -1501,7 +1531,7 @@ function BuyPage({
                   ? 'Buying…'
                   : 'Starting secure payment…'
                 : value > 0
-                  ? `Pay ${formatCurrency(total)}`
+                  ? `Pay ${formatCurrency(total)}${fx && amountOk ? ` (${fx(total)})` : ''}`
                   : 'Pay'}
           </button>
           {buyingSince !== null ? <VendProgress disco={disco?.provider_code ?? ''} paidAt={buyingSince} done={false} /> : null}
@@ -2889,8 +2919,79 @@ function AddMeterDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (m
   );
 }
 
+// EditMeterDialog: a saved meter's name, and a phone every token for it also
+// goes to. Buyers abroad use it for family ("Mum – Ikeja"): SMS reaches a
+// Nigerian number, WhatsApp any number.
+function EditMeterDialog({ meter, onClose, onSaved }: { meter: ApiMeter; onClose: () => void; onSaved: (m: ApiMeter) => void }) {
+  const [label, setLabel] = useState(meter.label || '');
+  const [phone, setPhone] = useState(meter.send_token_to ? `+${meter.send_token_to}` : '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      onSaved(await account.updateMeter(meter.id, { label: label.trim() || meter.customer_name || meter.meter_number, send_token_to: phone.trim() }));
+    } catch (err) {
+      setError(message(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        onSubmit={(e) => void save(e)}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit meter"
+        className="max-h-[94vh] w-full max-w-md space-y-5 overflow-auto rounded-2xl border border-white/[0.1] bg-[rgb(var(--zener-surface))] p-6 shadow-2xl"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">Edit meter</h2>
+            <p className="text-sm text-white/45">
+              {meter.meter_number} · {meter.provider_code}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-white/45 hover:bg-white/[0.06] hover:text-white">
+            <X size={18} />
+          </button>
+        </div>
+        <Field label="Name for this meter">
+          <input value={label} onChange={(e) => setLabel(e.target.value.slice(0, 40))} placeholder="e.g. Mum – Ikeja" className={inputCls} autoFocus />
+        </Field>
+        <Field label="Also send tokens to" hint="Optional">
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 20))}
+            inputMode="tel"
+            autoComplete="off"
+            placeholder="0803 123 4567"
+            className={inputCls}
+          />
+          <p className="mt-2 text-xs text-white/35">
+            Every token you buy for this meter also goes to this phone, by SMS and WhatsApp. Useful when you pay for family. For a number outside Nigeria, start with + and the country code.
+          </p>
+        </Field>
+        {error ? <p className="text-sm text-zener-danger">{error}</p> : null}
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zener-gold text-sm font-bold text-black hover:brightness-110 disabled:opacity-40"
+        >
+          {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />} Save
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function MetersPage() {
   const { nav } = useAcct();
+  const [editing, setEditing] = useState<ApiMeter | null>(null);
   const [meters, setMeters] = useState<ApiMeter[] | null>(null);
   const { orders } = useOrders(100);
   const [qr, setQr] = useState<ApiMeter | null>(null);
@@ -3006,11 +3107,17 @@ function MetersPage() {
                         m.meter_number
                       )}
                     </td>
-                    <td className="max-w-[170px] truncate px-4 py-4 text-white/80" title={m.customer_name}>{m.customer_name || '—'}</td>
+                    <td className="max-w-[190px] px-4 py-4 text-white/80" title={m.customer_name}>
+                      <span className="block truncate">{m.label && m.label !== m.meter_number ? m.label : m.customer_name || '—'}</span>
+                      {m.send_token_to ? <span className="block truncate text-[11px] text-white/40">Tokens also to +{m.send_token_to}</span> : null}
+                    </td>
                     <td className="px-4 py-4 text-white/60">{m.provider_code}</td>
                     <td className="max-w-[160px] truncate px-4 py-4 text-white/45" title={m.address}>{m.address || '—'}</td>
                     <td className="whitespace-nowrap px-4 py-4 text-right font-bold">{l ? naira(l.amount_kobo) : '—'}</td>
                     <td className="whitespace-nowrap py-4 pl-2 pr-5 text-right">
+                      <button type="button" onClick={() => setEditing(m)} aria-label="Edit meter" className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white">
+                        <Pencil size={13} /> Edit
+                      </button>
                       <button type="button" onClick={() => setQr(m)} className="mr-2 inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white/75 hover:border-white/25 hover:text-white">
                         <QrCode size={13} /> QR
                       </button>
@@ -3034,13 +3141,15 @@ function MetersPage() {
                 <li key={m.id} className="flex items-center justify-between gap-3 px-5 py-4">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-zener-gold">{m.meter_number}</span>
-                    <span className="block truncate text-xs text-white/45">{m.customer_name || '—'} · {m.provider_code}</span>
+                    <span className="block truncate text-xs text-white/45">{m.label && m.label !== m.meter_number ? m.label : m.customer_name || '—'} · {m.provider_code}</span>
+                    {m.send_token_to ? <span className="block truncate text-xs text-white/35">Tokens also to +{m.send_token_to}</span> : null}
                     {l ? <span className="block text-xs text-white/35">Last: {naira(l.amount_kobo)}</span> : null}
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {m.provider_code === 'ACREL' ? (
                       <button type="button" onClick={() => setLive(m)} aria-label="Meter dashboard" className="rounded-lg border border-zener-success/30 p-1.5 text-zener-success"><Gauge size={15} /></button>
                     ) : null}
+                    <button type="button" onClick={() => setEditing(m)} aria-label="Edit meter" className="rounded-lg border border-white/[0.1] p-1.5 text-white/70"><Pencil size={15} /></button>
                     <button type="button" onClick={() => setQr(m)} aria-label="Meter QR code" className="rounded-lg border border-white/[0.1] p-1.5 text-white/70"><QrCode size={15} /></button>
                     <button type="button" onClick={() => nav(`/?meter_id=${m.id}`)} className="rounded-lg bg-zener-gold/10 px-3 py-1.5 text-xs font-bold text-zener-gold">Buy</button>
                     <button type="button" onClick={() => remove(m)} aria-label="Delete meter" className="rounded-lg p-1.5 text-white/35 hover:text-zener-danger">
@@ -3054,6 +3163,16 @@ function MetersPage() {
         </div>
       )}
       {qr ? <MeterQrDialog meter={qr} onClose={closeQr} /> : null}
+      {editing ? (
+        <EditMeterDialog
+          meter={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(m) => {
+            setMeters((ms) => (ms ?? []).map((x) => (x.id === m.id ? m : x)));
+            setEditing(null);
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -4039,7 +4158,7 @@ function ProfileTabPanel({ user, setUser, meters }: { user: User; setUser: (u: U
     e.preventDefault();
     setError('');
     setDone(false);
-    if (phone.trim() && !/^\+?\d{10,14}$/.test(phone.replace(/[\s-]/g, ''))) return setError('Enter a valid phone number.');
+    if (phone.trim() && !/^\+?\d{8,15}$/.test(phone.replace(/[\s-]/g, ''))) return setError('Enter a valid phone number.');
     const un = username.replace(/^@/, '').trim().toLowerCase();
     if (un && !/^[a-z0-9_]{3,20}$/.test(un)) return setError('A Zenerlink Tag is 3 to 20 letters, numbers or underscores.');
     setSaving(true);

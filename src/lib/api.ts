@@ -3,12 +3,15 @@
 // Tokens live in memory; the refresh token is kept in localStorage so a
 // reload stays signed in. Embedded (partner SSO) sessions never persist.
 
+import { signupSource } from './attribution';
+
 const params = new URLSearchParams(window.location.search);
 
 
 // The production API. api.zenerlink.ng serves the same server; switch to it
 // once its DNS has reached every network (created 2 Dec 2026).
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'https://zieon-api.198.199.65.142.sslip.io';
+export const apiBase = API_URL;
 
 export const TENANT = params.get('tenant') ?? (import.meta.env.VITE_TENANT as string | undefined) ?? 'zenerlink';
 export const EMBEDDED = params.get('embed') === '1';
@@ -148,6 +151,8 @@ export type ApiMeter = {
   capabilities: { telemetry: boolean; remote_credit: boolean; remote_debit: boolean };
   is_owner: boolean;
   status: string;
+  // Every token for this meter also goes to this phone (family abroad buyers pay for).
+  send_token_to?: string;
 };
 
 export type Purchase = {
@@ -272,7 +277,7 @@ export const api = {
   resetPassword: (code: string, password: string) =>
     raw<{ ok: boolean }>('POST', '/v1/auth/reset-password', { code, password }, { 'X-Tenant': TENANT }),
   register: async (email: string, phone: string, name: string, password: string) =>
-    adopt(await raw<Session>('POST', '/v1/auth/register', { email, phone, name, password }, { 'X-Tenant': TENANT })),
+    adopt(await raw<Session>('POST', '/v1/auth/register', { email, phone, name, password, source: signupSource() }, { 'X-Tenant': TENANT })),
   exchangeEmbedCode: async (code: string) => adopt(await raw<Session>('POST', '/v1/embed/exchange', { code })),
   resume: async () => ((await tryRefresh()) ? request<{ user: User; branding: Branding }>('GET', '/v1/me') : null),
   logout: async () => {
@@ -324,7 +329,7 @@ export const api = {
 };
 
 // ---- Guest checkout (production buy-only site) ----
-export type Disco = { provider_code: string; provider_name: string; logo_url?: string; min_purchase_kobo: number; max_purchase_kobo: number; service_fee_kobo: number; checkout_fee_kobo?: number; wallet_fee_kobo?: number; rate_kobo_per_kwh?: number; vat_bps?: number };
+export type Disco = { provider_code: string; provider_name: string; logo_url?: string; min_purchase_kobo: number; max_purchase_kobo: number; service_fee_kobo: number; checkout_fee_kobo?: number; wallet_fee_kobo?: number; card_available?: boolean; card_fee_bps?: number; card_fee_kobo?: number; rate_kobo_per_kwh?: number; vat_bps?: number };
 export type PublicMeter = { verified: boolean; customer_name: string; address: string; meter_type: string; message?: string };
 export type TokenProblem = 'reject' | 'used' | 'key_change' | 'wrong_meter' | 'other';
 
@@ -831,11 +836,15 @@ export const account = {
       // Buy for another customer by @username instead of a meter number
       to_username?: string;
       amount_kobo: number;
-      payment_method?: 'checkout' | 'wallet';
+      // card: the card page only, with the card fee (cards from abroad)
+      payment_method?: 'checkout' | 'wallet' | 'card';
       deliver_to?: DeliverTo;
     },
     idempotencyKey: string,
   ) => request<GuestOrder>('POST', '/v1/orders', input, { 'Idempotency-Key': idempotencyKey }),
+  // A saved meter's name, and a phone every token for it also goes to ("" stops).
+  updateMeter: (id: string, input: { label?: string; send_token_to?: string }) =>
+    request<ApiMeter>('PATCH', `/v1/meters/${encodeURIComponent(id)}`, input),
   // Providers only this account may use (usually none), on top of the public DisCo list.
   orderProviders: () => request<{ discos: Disco[] }>('GET', '/v1/orders/providers'),
   verifyOrder: (provider_code: string, meter_number: string, meter_type: string) =>
