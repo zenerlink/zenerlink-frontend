@@ -67,11 +67,6 @@ export const BUSINESS_MENU: { to: string; title: string; body: string }[] = [
     title: "Zenerlink Business",
     body: "Sell electricity from your shop or POS and earn on every sale.",
   },
-  {
-    to: "/#business",
-    title: "Estates and landlords",
-    body: "QR stickers so tenants recharge themselves.",
-  },
 ];
 
 function BusinessMenu({ nav }: { nav: Nav }) {
