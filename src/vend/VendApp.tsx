@@ -1480,23 +1480,14 @@ function BuyPage({
                   sub={`${walletKobo === null ? 'Balance —' : `Balance ${naira(walletKobo)}`}`}
                 />
                 {disco?.card_available ? (
-                  <>
-                    <MethodOption
-                      active={method === 'card'}
-                      onClick={() => setMethod('card')}
-                      icon={CreditCard}
-                      title="Card"
-                      sub={`Fee ${(disco.local_card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.local_card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
-                    />
-                    <MethodOption
-                      active={method === 'intl_card'}
-                      onClick={() => setMethod('intl_card')}
-                      icon={Globe}
-                      title="International payments"
-                      sub={`Fee ${(disco.card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
-                      right={<CardBrands />}
-                    />
-                  </>
+                  <MethodOption
+                    active={method === 'intl_card'}
+                    onClick={() => setMethod('intl_card')}
+                    icon={Globe}
+                    title="International payments"
+                    sub={`Fee ${(disco.card_fee_bps ?? 0) / 100}% + ₦${koboToNaira(disco.card_fee_kobo ?? 0).toLocaleString('en-NG')}`}
+                    right={<CardBrands />}
+                  />
                 ) : null}
               </MethodList>
               {walletShort ? (
