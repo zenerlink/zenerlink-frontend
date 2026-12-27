@@ -892,6 +892,8 @@ function BuyPage({
   // "Buy again" passes the last amount (whole naira).
   const [amount, setAmount] = useState(() => (prefillAmount && /^\d{1,7}$/.test(prefillAmount) ? prefillAmount : ''));
   const [method, setMethod] = useState<'checkout' | 'wallet' | 'card' | 'intl_card'>(payWallet ? 'wallet' : 'checkout');
+  // This order's token also goes to someone else's phone (not saved anywhere).
+  const [otherPhone, setOtherPhone] = useState<string | null>(null);
   // Auto-buy: buy from the wallet later, on a date and time, or every day,
   // week or month. 'now' is an ordinary purchase.
   const [repeat, setRepeat] = useState<'now' | Frequency>('now');
@@ -1166,6 +1168,8 @@ function BuyPage({
     setError('');
     if (!meter?.verified) return setError('Enter a meter number we can verify.');
     if (!amountOk) return setError(`Enter an amount between ${formatCurrency(minNaira)} and ${formatCurrency(maxNaira)}.`);
+    const other = recipient ? '' : (otherPhone ?? '').trim();
+    if (other && !/^\+?\d{8,15}$/.test(other.replace(/[\s-]/g, ''))) return setError('Enter the other phone number in full (outside Nigeria, start with + and the country code).');
     setPaying(true);
     if (method === 'wallet') setBuyingSince(Date.now());
     try {
@@ -1180,6 +1184,7 @@ function BuyPage({
             whatsapp: false,
             phone: user.phone,
           },
+          ...(other ? { send_to: other } : {}),
         },
         idemKey.current,
       );
@@ -1499,6 +1504,31 @@ function BuyPage({
             </Field>
           )}
 
+          {!repeating && !recipient ? (
+            otherPhone === null ? (
+              <button type="button" onClick={() => setOtherPhone('')} className="flex items-center gap-1.5 text-sm font-semibold text-zener-gold hover:underline">
+                <Plus size={15} /> Send the token to another phone too
+              </button>
+            ) : (
+              <Field label="Also send this token to" hint="Optional">
+                <div className="flex gap-2">
+                  <input
+                    value={otherPhone}
+                    onChange={(e) => setOtherPhone(e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 20))}
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="0803 123 4567"
+                    className={inputCls}
+                    autoFocus
+                  />
+                  <button type="button" onClick={() => setOtherPhone(null)} aria-label="Remove" className="grid w-11 shrink-0 place-items-center rounded-lg border border-white/[0.1] text-white/45 hover:text-white">
+                    <X size={16} />
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-white/35">By SMS and WhatsApp, for this purchase only. Outside Nigeria, start with + and the country code (WhatsApp only).</p>
+              </Field>
+            )
+          ) : null}
           {sendTo && !recipient ? (
             <p className="flex items-center gap-2 text-xs text-white/45">
               <Check size={14} className="shrink-0 text-zener-gold" />

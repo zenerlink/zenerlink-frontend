@@ -839,6 +839,8 @@ export const account = {
       // card / intl_card: the card page only, with the Nigerian or international card fee
       payment_method?: 'checkout' | 'wallet' | 'card' | 'intl_card';
       deliver_to?: DeliverTo;
+      // This order's token also goes to someone else's phone (SMS and WhatsApp)
+      send_to?: string;
     },
     idempotencyKey: string,
   ) => request<GuestOrder>('POST', '/v1/orders', input, { 'Idempotency-Key': idempotencyKey }),
