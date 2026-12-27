@@ -2746,7 +2746,8 @@ function TransactionsPage() {
       ) : (
         <>
         <div className={`${card} overflow-hidden`}>
-          <table className="hidden w-full text-sm md:table">
+          <div className="hidden overflow-x-auto xl:block">
+          <table className="w-full whitespace-nowrap text-sm">
             <thead className="border-b border-white/[0.07] text-left text-xs font-semibold text-white/40">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Date</th>
@@ -2766,7 +2767,7 @@ function TransactionsPage() {
                     {o.meter_number}
                     {o.paid_for_you ? <span className="block text-xs font-semibold text-zener-gold">Paid for you</span> : null}
                   </td>
-                  <td className="px-5 py-4 text-white/60">{o.provider_name}</td>
+                  <td className="max-w-[200px] truncate px-5 py-4 text-white/60" title={o.provider_name}>{o.provider_name}</td>
                   <td className="whitespace-nowrap px-5 py-4 text-right font-bold">{naira(o.amount_kobo)}</td>
                   <td className="whitespace-nowrap px-5 py-4 text-right text-white/60">{o.energy_kwh ? `${o.energy_kwh.toFixed(1)} kWh` : '—'}</td>
                   <td className="px-5 py-4"><StatusPill status={orderStatus(o)} /></td>
@@ -2786,7 +2787,8 @@ function TransactionsPage() {
               ))}
             </tbody>
           </table>
-          <ul className="divide-y divide-white/[0.06] md:hidden">
+          </div>
+          <ul className="divide-y divide-white/[0.06] xl:hidden">
             {orders.map((o) => (
               <li key={o.id}>
                 <button type="button" onClick={() => nav(`/order/${o.id}`)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left">
@@ -3123,8 +3125,8 @@ function MetersPage() {
         <Empty text="No saved meters yet. Add your meter to buy faster next time." action="Add meter" onAction={() => setAdding(true)} />
       ) : (
         <div className={`${card} overflow-hidden`}>
-          <div className="hidden overflow-x-auto md:block">
-          <table className="w-full text-sm">
+          <div className="hidden overflow-x-auto xl:block">
+          <table className="w-full whitespace-nowrap text-sm">
             <thead className="border-b border-white/[0.07] text-left text-xs font-semibold text-white/40">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Meter number</th>
@@ -3187,7 +3189,7 @@ function MetersPage() {
             </tbody>
           </table>
           </div>
-          <ul className="divide-y divide-white/[0.06] md:hidden">
+          <ul className="divide-y divide-white/[0.06] xl:hidden">
             {meters.map((m) => {
               const l = last(m);
               return (
